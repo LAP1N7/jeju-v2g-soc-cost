@@ -49,6 +49,7 @@ P("팩은 여러 셀로 이루어져 약한 셀과 온도 차이의 영향을 �
 H("충전기 비용")
 P("국내 양방향 완속충전기의 판매 가격을 찾지 못해 영국과 미국 자료를 썼다. 가장 낮은 값(193만 원, 10년)을 적용해도 1년에 약 19만 원이 들어, 1년에 4만 원 안팎인 가격차 이익만으로는 회수하기 어렵다. 위의 최적 폭과 손익분기 폭은 충전기 비용을 제외한 결과이다.")
 P("컨버터를 차에 미리 넣으면 결론이 달라질 수 있다. 전기차에는 완속충전 장치(OBC)가 이미 있어 이를 양방향으로 만드는 차액만 들기 때문이다. 프라운호퍼 연구소는 OBC 비용이 약 10%, 벽 충전기가 100유로 오르고 에너지 관리 장치에 250유로가 든다고 보았다[11]. 여기에 미국 자료의 OBC 가격[12]을 적용하면 추가비용은 약 73만 원(31만~278만 원)으로 추정된다. 이 값을 쓰면 1년 내내 이득이 나는 날만 운영할 때 연 약 4.7만 원의 이익이 나지만, 봄·가을 주말만 운영하면 약 6만 원 손해이다. 이 방식은 이미 상용화 사례가 있다. 르노는 프랑스에서 양방향 충전 장치를 내장한 르노 5 등의 차량을 V2G용 충전기, 요금제와 함께 판매하고 있다[14]. 반면 폭스바겐이 2026년에 발표한 V2G 상품[15]과 EV9용 가정용 양방향 충전기[13]는 벽 충전기에 컨버터를 두는 방식이다. 내보낸 전기는 기존 배전선을 그대로 쓰지만, 양방향 계량기와 정전 시 분리하는 보호 장치, 전력망 연결 인증, 정산 기준이 함께 필요하다. 위 추가비용은 연구진이 가정한 목표 가격이며 이러한 비용은 포함하지 않았다. 따라서 주된 결과에는 714만 원을 적용하고 차량 탑재 방식은 미래 시나리오로만 제시한다.")
+P("벽 충전기 1대를 여러 대가 나눠 쓰는 방법도 있다. 전력변환 본체 1대에 디스펜서를 5대까지 잇고 V2G를 지원하는 제품이 이미 발표되었다[16]. 7 kW 충전기 1대를 2대가 차례로 쓰면 1대가 부담하는 추가비용은 357만 원으로 줄지만, 가격차가 작은 시간까지 써야 해 대당 이익도 1년 전체 기준 약 43% 줄어든다. 케이블을 늘리는 값을 빼고도 1년에 약 37만 원 손해여서, 7 kW급 공유만으로는 비용을 회수하기 어렵다.")
 H("운영 조건")
 P("차량이 낮부터 저녁까지 충전기에 연결되어 있고, 낮에 SoC 30%에서 시작한다고 가정했다. 실제로는 연결되지 않은 차량이 많을 수 있으며, 한국은행 보고서도 제주의 충전이 저녁 19~22시에 가장 많다고 보았다[9]. 시작 SoC가 70%이면 이익이 나는 날만 운영하는 경우에도 연 이익이 약 4만 원에서 3만 1천 원으로 줄었다.")
 P("계절에 따른 차이도 컸다. 기준값으로 매번 운영할 때 봄(2년간 60일)의 연 순편익은 약 2만 9천 원이었으나 가을(2년간 42일)은 약 4천 원에 그쳤다. 이익의 대부분이 봄에서 나오므로, 봄의 가격 양상이 달라지면 결론도 달라질 수 있다.")
@@ -70,7 +71,8 @@ for i, x in enumerate(["UTS 보고서 23쪽(옥토퍼스 Powerloop의 최소 잔
     "Final Report of the Vehicle to Grid Alternating Current Interconnection Subgroup, 캘리포니아 공공요금위원회 제출(R.17-07-007), 2019, 15쪽 표 2. https://docs.cpuc.ca.gov/PublishedDocs/Efile/G000/M325/K636/325636696.PDF",
     "Wallbox, Quasar 2 사전 예약 보도자료(EV9용 직류 양방향 충전기), 2025-03-04. https://wallbox.com/en/newsroom/pre-order-quasar-2-bidirectional-ev-charger",
     "Renault Retail Group, La recharge bidirectionnelle : tout ce qu'il faut savoir. https://www.retail-renault-group.fr/blog/la-recharge-bidirectionnelle-tout-ce-quil-faut-savoir",
-    "Volkswagen Group, Volkswagen Group and Elli bring Vehicle-to-Grid offer to the volume market, 2026-06-23. https://www.volkswagen-group.com/en/press-releases/volkswagen-group-and-elli-bring-vehicle-to-grid-offer-to-the-volume-market-20489"], 1):
+    "Volkswagen Group, Volkswagen Group and Elli bring Vehicle-to-Grid offer to the volume market, 2026-06-23. https://www.volkswagen-group.com/en/press-releases/volkswagen-group-and-elli-bring-vehicle-to-grid-offer-to-the-volume-market-20489",
+    "Rhombus Energy Solutions Announces the General Availability of its Breakthrough Serial Switching DC Fast Charger Dispenser, 보도자료, 2021-08-26. https://www.prweb.com/releases/rhombus-energy-solutions-announces-the-general-availability-of-its-breakthrough-serial-switching-dc-fast-charger-dispenser-880297174.html"], 1):
     p = d.add_paragraph(f"[{i}] {x}"); p.runs[0].font.size = Pt(9); p.paragraph_format.space_after = Pt(3); p.paragraph_format.line_spacing = 1.2; p.paragraph_format.left_indent = Cm(.7); p.paragraph_format.first_line_indent = Cm(-.7)
 d.core_properties.author = ""; d.core_properties.title = "V2G 비용 가정 근거와 한계"
 d.save(R / "docs/B_보고서문단_가정근거_한계.docx"); print("saved")

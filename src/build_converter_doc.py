@@ -5,6 +5,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH as AL
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 from converter_cost import COST, PROFIT, L
+from fig_charger_options import SHARE, WALL
 R = pathlib.Path(__file__).resolve().parent.parent
 d = Document(); s = d.sections[0]; s.page_width, s.page_height = Cm(21), Cm(29.7); s.left_margin = s.right_margin = Cm(2.3); s.top_margin = s.bottom_margin = Cm(2)
 for n, z in (("Normal", 10.5), ("Title", 18), ("Heading 1", 13.5)):
@@ -56,16 +57,26 @@ P("폭과 열화 비용은 그대로이므로 최적 SoC 폭(20~25%)은 바뀌�
 H("6. 적용할 때 지킬 점")
 for x in ("결과표에서 '벽 충전기(현재)'와 '차 탑재(미래 시나리오)'를 나눠 보여 준다. 현재 EV9용 가정용 양방향 충전기는 직류 방식이므로[3] 주된 결과는 714만 원으로 계산한다.",
           "차 탑재 비용은 목표 가격과 추정을 합친 값이다. '가능성이 있다'는 정도로 표현하고 저·기준·고를 함께 적는다.",
-          "'1년 전체'는 평일 낮에도 차가 연결되어 있고 열화 비용이 봄·가을과 같다고 가정한 C의 값이며, 이 문서에서 다시 검산하지 못했다."):
+          "'1년 전체'는 평일 낮에도 차가 연결되어 있고 열화 비용이 봄·가을과 같다고 가정한 값이다. 2026년 1월 1일~12월 13일 제주 SMP로 다시 계산해 같은 결과를 확인했고(138,269원), 달마다 다른 기온을 넣으면 134,638원으로 약 3% 줄어든다."):
     p = d.add_paragraph(x, style="List Bullet"); p.paragraph_format.space_after = Pt(3)
+H("7. 벽 충전기 1대를 여러 대가 나눠 쓰면")
+P("아파트나 공영주차장에서는 전력변환 본체 1대에 케이블을 여러 개 연결할 수 있다. 미국 Rhombus는 본체 1대에 디스펜서를 5대까지 직렬로 잇고 V2G도 지원하는 제품을 2021년에 내놓았다[7]. 이미 팔린 직류 방식 차량에도 쓸 수 있다는 점이 차 탑재 방식과 다르다.")
+P("7 kW 충전기 1대를 2대가 차례로 쓰면 차 1대가 부담하는 추가비용은 714만 원에서 357만 원으로 줄어든다. 이익도 함께 줄어든다. 혼자 쓸 때는 가장 싼 시간에 충전하고 가장 비싼 시간에 방전하지만, 나눠 쓰면 가격차가 작은 시간까지 써야 하기 때문이다.")
+T([("운영 범위", "혼자 쓸 때 이익(1년)", "2대가 나눌 때 1대 몫", "줄어드는 비율", "비용을 뺀 연 손익(1대 몫)")] + [(k, f"{PROFIT[k]/1e4:.1f}만 원", f"{SHARE[k]/1e4:.1f}만 원", f"{SHARE[k]/PROFIT[k]-1:.0%}", sg(SHARE[k] - WALL[1] / 2 / L)) for k in PROFIT], (3.8, 3.3, 3.4, 2.6, 3.7), (1, 2, 3, 4))
+P("이득 나는 날만 운영하고, 나눠 쓸 때 가장 유리한 폭(15%)으로 바꿔 계산한 값이다. 케이블을 늘리는 값과 전환 장치 값은 자료가 없어 넣지 못했으므로 실제 손익은 이보다 나쁘다. 2대 모두 낮부터 저녁까지 연결되어 있어야 한다는 조건도 붙는다.")
+d.add_picture(str(R / "docs/그래프5_충전기방식별_본전.png"), width=Cm(16.2)); d.paragraphs[-1].alignment = AL.CENTER; d.paragraphs[-1].paragraph_format.keep_with_next = True
+q = P("그림 1. 충전기 방식별 추가비용과 8년 동안 버는 돈(1년 전체, 이득 나는 날만 운영)"); q.alignment = AL.CENTER; q.runs[0].font.size = Pt(9.5)
+P("공유 방식은 대당 설비비를 낮추지만 7 kW 1대로는 본전에 이르지 못한다. 추가비용을 저(193만 원)로 잡아도 1대 몫이 96만 원이어서 8년 이익 63만 원보다 많다. 50 kW 이상의 대형 본체는 kW당 가격이 크게 낮아지면 가능성이 있으나, 가격 자료를 찾지 못해 계산하지 않았다.")
 H("보고서에 쓸 문장")
 P("\"현재의 벽 충전기 방식(추가비용 714만 원)으로는 어떤 운영 조건에서도 비용을 회수하기 어렵다. 차량의 완속충전 장치를 출고 단계에서 양방향으로 만들면 추가비용은 약 73만 원(31만~278만 원)으로 추정되며, 이때는 1년 내내 이득이 나는 날을 골라 운영하면 연 약 4.7만 원의 이익이 가능하다.\"")
+P("\"충전기 1대를 2대가 나눠 쓰면 대당 설비비는 절반이 되지만, 가격차가 작은 시간까지 써야 해 대당 이익도 1년 전체 기준 약 43% 줄어든다. 따라서 7 kW급 공유만으로는 비용을 회수하기 어렵다.\"")
 H("참고문헌")
 for i, x in enumerate(("Fraunhofer ISE·ISI, Study on the \"Potential of a full EV-power-system-integration in Europe & how to realise it\", Transport & Environment 의뢰, 2024-10-30, 73·75쪽. https://uploads.transportenvironment.org/production/files/2024_10_Study_V2G_EU-Potential_Final.pdf",
     "Final Report of the Vehicle to Grid Alternating Current Interconnection Subgroup, CPUC R.17-07-007, 2019-12-11, 15쪽. https://docs.cpuc.ca.gov/PublishedDocs/Efile/G000/M325/K636/325636696.PDF",
     "Wallbox, Quasar 2 사전 예약 보도자료(EV9용 직류 양방향 충전기, 설치비 별도 6,440달러부터), 2025-03-04. https://wallbox.com/en/newsroom/pre-order-quasar-2-bidirectional-ev-charger",
     "Renault Retail Group, La recharge bidirectionnelle : tout ce qu'il faut savoir. https://www.retail-renault-group.fr/blog/la-recharge-bidirectionnelle-tout-ce-quil-faut-savoir",
     "Schram 외, Empirical Evaluation of V2G Round-trip Efficiency, SEST 2020. https://doi.org/10.1109/SEST48500.2020.9203459",
-    "Volkswagen Group, Volkswagen Group and Elli bring Vehicle-to-Grid offer to the volume market, 2026-06-23. https://www.volkswagen-group.com/en/press-releases/volkswagen-group-and-elli-bring-vehicle-to-grid-offer-to-the-volume-market-20489"), 1):
+    "Volkswagen Group, Volkswagen Group and Elli bring Vehicle-to-Grid offer to the volume market, 2026-06-23. https://www.volkswagen-group.com/en/press-releases/volkswagen-group-and-elli-bring-vehicle-to-grid-offer-to-the-volume-market-20489",
+    "Rhombus Energy Solutions Announces the General Availability of its Breakthrough Serial Switching DC Fast Charger Dispenser, 보도자료, 2021-08-26. https://www.prweb.com/releases/rhombus-energy-solutions-announces-the-general-availability-of-its-breakthrough-serial-switching-dc-fast-charger-dispenser-880297174.html"), 1):
     p = P(f"[{i}] {x}"); p.runs[0].font.size = Pt(9); p.paragraph_format.space_after = Pt(3)
 d.core_properties.author = ""; d.core_properties.title = "차량 탑재 컨버터 비용과 모델 적용"; d.save(R / "docs/컨버터_차량탑재_비용과_모델적용.docx"); print("saved")
