@@ -92,7 +92,7 @@ section.sec{margin-top:40px}details{border-top:1px solid var(--line);padding:10p
   <div class="two">
     <section><h3>① 깊이: 깊게 쓸수록 빨리 닳는다</h3><div class="fig s" id="g-dod" role="img" aria-label="방전 깊이별 열화 비용"></div><p class="read" id="dod-read"></p></section>
     <section><h3>② 위치: 높은 SoC에서 쓸수록 빨리 닳는다</h3><div class="fig s" id="g-pos" role="img" aria-label="SoC 구간별 배수"></div><p class="read">10~20% 구간보다 80~90% 구간이 약 6배 빨리 닳습니다. 90% 위와 10% 아래는 급격히 나빠져 피합니다. <a href="https://doi.org/10.3390/app8101825">Wikner 2018</a>(하이브리드차용 26 Ah 파우치), 양 끝은 <a href="https://doi.org/10.35097/1969">KIT</a></p></section>
-    <section><h3>③ 온도: 추울 때 충전하면 빨리 닳는다</h3><div class="fig s" id="g-tmp" role="img" aria-label="온도별 배수"></div><p class="read">25도를 1로 봤을 때 10도에서는 약 2.8배입니다. 처음 값 18.1도는 제주 봄·가을 주말 기온을 시간별로 반영한 것과 같은 값입니다. <a href="https://doi.org/10.35097/1969">KIT</a></p></section>
+    <section><h3>③ 온도: 추울 때 충전하면 빨리 닳는다</h3><div class="fig s" id="g-tmp" role="img" aria-label="온도별 배수"></div><p class="read">25도를 1로 봤을 때 10도에서는 약 2.8배입니다. 처음 값 18.1도는 제주 봄·가을 주말 기온을 시간별로 반영한 것과 같은 값입니다. 1년 전체로 보면 겨울은 더 닳고 여름은 덜 닳아, 달마다 나눠 계산해도 연 이익은 약 3%만 달라집니다. <a href="https://doi.org/10.35097/1969">KIT</a></p></section>
     <section><h3>④ 속도: 천천히 충전할수록 덜 닳는다</h3><div class="fig s" id="g-crt" role="img" aria-label="속도별 배수"></div><p class="read">가정용 7 kW는 큰 배터리에서는 아주 느린 속도(약 0.07C)입니다. 시험은 0.33C까지만 있어서 그보다 느린 쪽은 곡선을 늘린 값입니다. <a href="https://doi.org/10.35097/1969">KIT</a></p></section>
   </div>
   <section class="sec"><h2>열화 비용이 틀렸다면 결론도 바뀌나</h2><p>열화 비용은 어떤 자료를 쓰느냐에 따라 달라집니다. 작게 잡은 값(저), 계산에 쓴 값(기준), 크게 잡은 값(고)으로 각각 계산했습니다. 대상일마다 빠짐없이 V2G를 할 때입니다.</p>
@@ -135,7 +135,7 @@ section.sec{margin-top:40px}details{border-top:1px solid var(--line);padding:10p
   <section class="sec"><h2>차량</h2><p class="mut">연결 시간은 충전기에 꽂혀 있는 시간입니다. 배터리 용량은 실제 제원, 연결 시간과 대수는 예시라 A 담당 값으로 바꿔야 합니다.</p>
     <div class="scroll"><table id="cars"></table></div><div class="chips" style="margin-top:10px"><button id="add">차량 추가</button><button id="cp-form">차량 CSV 양식 복사</button><button id="cp-res">결과 표 복사</button><button id="reset">모두 처음 값으로</button><span class="mut" id="msg" role="status"></span></div></section>
   <section class="sec"><h2>계산할 날</h2><div class="chips" id="months" role="group" aria-label="월"></div>
-    <div class="two" style="margin-top:12px;gap:14px"><label>요일<select id="dtype"><option value="off">주말·공휴일</option><option value="work">평일</option><option value="all">모든 날</option></select></label>
+    <div class="two" style="margin-top:12px;gap:14px"><label>요일<select id="dtype"><option value="off">주말·공휴일</option><option value="work">평일</option><option value="all" selected>모든 날</option></select></label>
     <label>충전할 수 있는 시간<select id="rule"><option value="sur">낮 잉여 시간만 (과제 목적)</option><option value="any">하루 중 아무 때나</option></select></label></div>
     <p class="mut" id="sur-t" style="margin-top:8px"></p></section>
   <div class="two"><section><h2>언제 전기가 싼가</h2><div class="fig" id="g-h" role="img" aria-label="월별 시간대별 평균 SMP"></div><p class="read" id="heat-t"></p></section>
@@ -148,7 +148,7 @@ section.sec{margin-top:40px}details{border-top:1px solid var(--line);padding:10p
   <details><summary>계산 방법과 한계</summary>
     <p>SoC 창의 시작과 폭, 충전과 방전을 나누는 시각을 모두 바꿔 보며, 이익이 나는 날만 운영할 때 1년 이익이 가장 큰 조합을 고릅니다. 하루 순이익 = 왕복 효율 × 저녁 판매액 − 낮 구매액 − 열화 비용. 낮에 창의 아래쪽에서 시작해 저녁에 다시 그 값으로 돌아온다고 봅니다.</p>
     <p>SMP로 사고판다고 단순화했고, 충전기 값은 이익에서 빼지 않고 따로 보여 줍니다. 깊이 자료는 EV에서 떼어낸 셀이지만 EV9 셀 자체는 아닙니다. 위치(NMC+LMO 26 Ah 셀)와 온도·속도(3 Ah 원통형 셀) 배수는 다른 셀에서 가져왔습니다. 네 변수의 영향이 서로 곱해진다고 본 것도 가정입니다.</p>
-    <p>처음 들어 있는 자료: 전력거래소 제주 하루전 SMP(15131225), 2025년 제주 태양광·풍력 전력거래량(15065269, 자가용 설비 제외).</p></details>
+    <p>처음 들어 있는 자료: 전력거래소 EPSIS 제주 시간별 SMP(2026년 1월 1일~12월 14일, 348일), 2025년 제주 태양광·풍력 전력거래량(15065269, 자가용 설비 제외).</p></details>
   <details><summary>공휴일 목록</summary><textarea id="hol" rows="5" aria-label="공휴일 목록"></textarea></details></section>
 </div>
 </main>
@@ -156,7 +156,7 @@ section.sec{margin-top:40px}details{border-top:1px solid var(--line);padding:10p
 {
 const $=i=>document.getElementById(i), D0=/*__SMP__*/{}, G0=/*__GEN__*/{};
 const HOL='2024-01-01,2024-02-09,2024-02-12,2024-03-01,2024-04-10,2024-05-06,2024-05-15,2024-06-06,2024-08-15,2024-09-16,2024-09-17,2024-09-18,2024-10-01,2024-10-03,2024-10-09,2024-12-25,2025-01-01,2025-01-27,2025-01-28,2025-01-29,2025-01-30,2025-03-03,2025-05-05,2025-05-06,2025-06-03,2025-06-06,2025-08-15,2025-10-03,2025-10-06,2025-10-07,2025-10-08,2025-10-09,2025-12-25,2026-01-01,2026-02-16,2026-02-17,2026-02-18,2026-03-02,2026-05-05,2026-05-25,2026-06-03,2026-08-17,2026-09-24,2026-09-25,2026-10-05,2026-10-09,2026-12-25';
-const CARS0=()=>[{n:'공항 주차 EV9',cap:99.8,p:7,s:0,e:24,lo:'',hi:'',q:50},{n:'렌터카 아이오닉 9',cap:110.3,p:7,s:9,e:22,lo:'',hi:'',q:20},{n:'관공서 EV9 스탠다드',cap:76.1,p:7,s:0,e:24,lo:'',hi:'',q:30},{n:'저녁에 꽂는 가정 EV9',cap:99.8,p:7,s:18,e:9,lo:'',hi:'',q:100}];
+const CARS0=()=>[{n:'EV9 롱레인지',cap:99.8,p:7,s:0,e:24,lo:'',hi:'',q:50},{n:'렌터카 아이오닉 9',cap:110.3,p:7,s:9,e:22,lo:'',hi:'',q:20},{n:'관공서 EV9 스탠다드',cap:76.1,p:7,s:0,e:24,lo:'',hi:'',q:30},{n:'저녁에 꽂는 가정 EV9',cap:99.8,p:7,s:18,e:9,lo:'',hi:'',q:100}];
 /* 열화 모델 값: src/aging_model.py */
 const DOD0=/*__DOD__*/{},CELL={pouch:['EV 파우치 65 Ah','EV에서 떼어낸 NMC 파우치 셀입니다. EV9 셀도 NCM 파우치이고 크기가 비슷해(계산상 약 60 Ah) 기본값으로 씁니다.'],prism:['EV 각형 141 Ah','EV에서 떼어낸 NMC 각형 셀입니다. 모양은 EV9과 다르고, 셋 가운데 가장 덜 닳습니다.'],small:['소형 시험 셀','노트북·실험용 3 Ah 이하 셀(Sandia, ISU)입니다. EV 셀보다 훨씬 빨리 닳아 비교용으로만 둡니다.']};
 const FP=/*__FP__*/[], TT=/*__FT__*/[], KR=/*__KR__*/0;
@@ -165,7 +165,7 @@ const QK=[['팩 가격 30% 하락',{usd:73}],['11 kW 충전기',{p:11}],['겨울
 const N0=new Intl.NumberFormat('ko-KR',{maximumFractionDigits:0}),f0=v=>N0.format(Math.round(v)||0),f1=v=>(Math.round(v*10)/10).toLocaleString('ko-KR'),pct=w=>f1(w*100)+'%',num=s=>{const v=parseFloat(String(s??'').replace(/[, %]/g,''));return Number.isFinite(v)?v:NaN};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const genMap=()=>Object.keys(G0).length?new Map(Object.entries(G0).map(([d,[s,w]])=>[d,{'태양광':s,'풍력':w}])):null;
-let smp=new Map(Object.entries(D0)),gen=genMap(),cars=CARS0(),dod=structuredClone(DOD0),sel=0,months=new Set([3,4,5,9,10]),X={},mapm='year',tab='plan',R=null;
+let smp=new Map(Object.entries(D0)),gen=genMap(),cars=CARS0(),dod=structuredClone(DOD0),sel=0,months=new Set([1,2,3,4,5,6,7,8,9,10,11,12]),X={},mapm='year',tab='plan',R=null;
 
 /* ---------- CSV ---------- */
 const decode=buf=>{let t=new TextDecoder('utf-8').decode(buf);if(t.slice(0,20000).split(String.fromCharCode(65533)).length>3)t=new TextDecoder('euc-kr').decode(buf);return t.replace(/^\uFEFF/,'')};
@@ -207,8 +207,11 @@ const packW=q=>q.usd*num($('fx').value),dep=(w,q)=>packW(q)*Math.max(FIT[q.cell]
 const hrs=(s,e)=>{const m=Array(24).fill(false);if(s===e||(s===0&&e===24))return m.fill(true);for(let h=0;h<24;h++)m[h]=s<e?h>=s&&h<e:h>=s||h<e;return m};
 const cum=(l,P,E)=>{let t=0;for(const x of l){if(E<=1e-9)break;const q=P<E?P:E;t+=q*x;E-=q}return t};
 let DY=[],SUR=[],YR=1;
-function days(){const hol=new Set($('hol').value.split(/[\s,]+/).filter(Boolean)),ty=$('dtype').value,o=[];for(const [d,a] of smp){const [y,m,k]=d.split('-').map(Number);if(!months.has(m))continue;const w=new Date(y,m-1,k).getDay(),off=w===0||w===6||hol.has(d);if(ty==='off'&&!off||ty==='work'&&off)continue;o.push([d,a])}return o.sort((a,b)=>a[0]<b[0]?-1:1)}
-function setup(){for(const k in dod)FIT[k]=fitD(dod[k]);DY=days();YR=Math.max(1e-9,new Set(DY.map(x=>x[0].slice(0,7))).size/Math.max(1,months.size));const J=DY.filter(([d])=>gen&&gen.has(d));
+function pick(M){const hol=new Set($('hol').value.split(/[\s,]+/).filter(Boolean)),ty=$('dtype').value,o=[];for(const [d,a] of M){const [y,m,k]=d.split('-').map(Number);if(!months.has(m))continue;const w=new Date(y,m-1,k).getDay(),off=w===0||w===6||hol.has(d);if(ty==='off'&&!off||ty==='work'&&off)continue;o.push([d,a])}return o.sort((a,b)=>a[0]<b[0]?-1:1)}
+const days=()=>pick(smp);
+/* 발전량은 가격과 날짜가 겹치면 그날, 해가 다르면 같은 달·요일 조건의 날을 쓴다 */
+function genDays(){if(!gen)return [];const J=DY.filter(([d])=>gen.has(d));return J.length?J:pick(gen)}
+function setup(){for(const k in dod)FIT[k]=fitD(dod[k]);DY=days();YR=Math.max(1e-9,new Set(DY.map(x=>x[0].slice(0,7))).size/Math.max(1,months.size));const J=genDays();
   if(J.length){const a=Array.from({length:24},(_,h)=>J.reduce((s,[d])=>s+Object.values(gen.get(d)).reduce((z,x)=>z+(x[h]||0),0),0)/J.length),m=Math.max(...a);SUR=a.map((x,h)=>x>=.5*m?h:-1).filter(h=>h>=0)}else SUR=[9,10,11,12,13,14,15]}
 /* 나누는 시각 k마다 날짜별 가격차 이익을 미리 계산 */
 function tables(q){const on=hrs(q.s,q.e),S=$('rule').value==='any'?[...Array(24).keys()]:SUR,eta=q.eta/100,o=[];
@@ -282,10 +285,10 @@ function limits(r,A){const g=k=>[0,1,2].map(i=>num($(k+i).value)),c=g('cap'),L=g
 function heat(el){const ms=[],A={},hol=$('hol').value,ty=$('dtype').value;for(const [d,a] of smp){const [y,m,k]=d.split('-').map(Number),w=new Date(y,m-1,k).getDay(),off=w===0||w===6||hol.includes(d);if(ty==='off'&&!off||ty==='work'&&off)continue;if(!A[m]){A[m]={n:0,v:Array(24).fill(0)};ms.push(m)}A[m].n++;a.forEach((x,h)=>A[m].v[h]+=x)}ms.sort((a,b)=>a-b);const W=el.clientWidth,H=el.clientHeight;if(!W||!ms.length)return;const l=40,b=26,cw=(W-l)/24,ch=(H-b)/ms.length,al=ms.flatMap(m=>A[m].v.map(x=>x/A[m].n)),mn=Math.min(...al),mx=Math.max(...al);let s=`<svg viewBox="0 0 ${W} ${H}">`;
   ms.forEach((m,r)=>{s+=`<text x="${l-8}" y="${ch*(r+.5)+4}" text-anchor="end">${m}월</text>`;A[m].v.forEach((x,h)=>s+=`<rect x="${l+cw*h+.5}" y="${ch*r+.5}" width="${cw-1}" height="${ch-1}" fill="color-mix(in oklab,var(--mand) ${Math.round((1-(x/A[m].n-mn)/((mx-mn)||1))*100)}%,var(--pan))"/>`)});for(let h=0;h<24;h+=W<480?6:3)s+=`<text x="${l+cw*h}" y="${H-7}">${h}시</text>`;el.innerHTML=s+'</svg>';
   $('heat-t').textContent=`진할수록 싼 시간입니다. 평균 ${f0(mn)}~${f0(mx)}원/kWh. 자료가 있는 달만 나옵니다.`;tipOn(el,(x,y)=>{const h=Math.floor((x-l)/cw),m=ms[Math.floor(y/ch)];return h<0||h>23||!m?'':`${m}월 ${h}~${h+1}시<br>평균 ${f1(A[m].v[h]/A[m].n)}원 (${A[m].n}일)`})}
-function genFig(el){const J=DY.filter(([d])=>gen&&gen.has(d));$('sur-t').textContent=`낮 잉여 시간은 ${J.length?'재생에너지 발전량이 하루 최고의 절반을 넘는 시간으로 자동으로 정합니다':'발전량 자료와 겹치는 날이 없어 기본값을 씁니다'}: 지금은 ${span2(SUR)}.`;if(!J.length){el.innerHTML='';$('gen-t').textContent='계산할 날과 겹치는 발전량 자료가 없습니다.';return}
+function genFig(el){const J=genDays(),yr=[...new Set(J.map(x=>x[0].slice(0,4)))].join('·');$('sur-t').textContent=`낮 잉여 시간은 ${J.length?'재생에너지 발전량이 하루 최고의 절반을 넘는 시간으로 자동으로 정합니다':'발전량 자료와 겹치는 날이 없어 기본값을 씁니다'}: 지금은 ${span2(SUR)}.`;if(!J.length){el.innerHTML='';$('gen-t').textContent='계산할 날과 겹치는 발전량 자료가 없습니다.';return}
   const K=Object.keys(gen.get(J[0][0])),g=K.map(k=>Array.from({length:24},(_,h)=>J.reduce((s,[d])=>s+((gen.get(d)[k]||[])[h]||0),0)/J.length)),W=el.clientWidth,H=el.clientHeight;if(!W)return;const l=44,b=26,cw=(W-l)/24,tot=g[0].map((_,h)=>g.reduce((s,a)=>s+a[h],0)),mx=Math.max(...tot);let s=`<svg viewBox="0 0 ${W} ${H}"><text x="0" y="12">MWh</text>`;
   for(const t of ticks(0,mx,4))s+=`<line x1="${l}" x2="${W}" y1="${H-b-t/mx*(H-b-24)}" y2="${H-b-t/mx*(H-b-24)}" stroke="var(--line)"/><text x="${l-6}" y="${H-b-t/mx*(H-b-24)+4}" text-anchor="end">${f0(t)}</text>`;
-  tot.forEach((x,h)=>{const z=x/mx*(H-b-24);s+=`<rect x="${l+cw*h+1}" y="${H-b-z}" width="${cw-2}" height="${z}" rx="2" fill="${SUR.includes(h)?'var(--mand)':'var(--line)'}"/>`});for(let h=0;h<24;h+=W<480?6:3)s+=`<text x="${l+cw*h}" y="${H-7}">${h}시</text>`;el.innerHTML=s+'</svg>';$('gen-t').textContent=`제주 ${K.join('·')} 합계, ${J.length}일 평균. 주황 막대가 충전할 수 있는 낮 잉여 시간입니다.`;tipOn(el,x=>{const h=Math.floor((x-l)/cw);return h<0||h>23?'':`${h}~${h+1}시<br>`+K.map((k,i)=>`${esc(k)} ${f1(g[i][h])} MWh`).join('<br>')})}
+  tot.forEach((x,h)=>{const z=x/mx*(H-b-24);s+=`<rect x="${l+cw*h+1}" y="${H-b-z}" width="${cw-2}" height="${z}" rx="2" fill="${SUR.includes(h)?'var(--mand)':'var(--line)'}"/>`});for(let h=0;h<24;h+=W<480?6:3)s+=`<text x="${l+cw*h}" y="${H-7}">${h}시</text>`;el.innerHTML=s+'</svg>';$('gen-t').textContent=`제주 ${yr}년 ${K.join('·')} 합계, ${J.length}일 평균. 주황 막대가 충전할 수 있는 낮 잉여 시간입니다.`;tipOn(el,x=>{const h=Math.floor((x-l)/cw);return h<0||h>23?'':`${h}~${h+1}시<br>`+K.map((k,i)=>`${esc(k)} ${f1(g[i][h])} MWh`).join('<br>')})}
 
 /* ---------- 화면 ---------- */
 const FLD=[['n','차량'],['cap','배터리 kWh'],['p','충전기 kW'],['s','연결 시작'],['e','연결 종료'],['lo','최소 SoC %'],['hi','최대 SoC %'],['q','대수']];
@@ -326,7 +329,7 @@ function init(){status('car','예시 4종. A 담당 파일로 바꿔 주세요.'
 async function take(k,f){if(!f)return;status(k,'읽는 중: '+f.name);try{await new Promise(r=>setTimeout(r,20));const x=read[k](decode(await f.arrayBuffer()));status(k,f.name+': '+(k==='asm'?'':k==='car'?cars.length+'종':span(k==='smp'?smp:gen))+x);if(k==='smp'){const has=new Set([...smp.keys()].map(d=>+d.slice(5,7)));if(![...months].some(m=>has.has(m)))months=has}build();draw()}catch(e){status(k,f.name+': '+e.message,true)}}
 for(const el of document.querySelectorAll('.drop')){const k=el.dataset.k;el.querySelector('input').onchange=e=>{take(k,e.target.files[0]);e.target.value=''};el.ondragover=e=>{e.preventDefault();el.classList.add('over')};el.ondragleave=()=>el.classList.remove('over');el.ondrop=e=>{e.preventDefault();el.classList.remove('over');take(k,e.dataTransfer.files[0])}}
 const IN=['fx','hi','cap0','cap1','cap2','lf0','lf1','lf2','dtype','rule'],V0=IN.map(i=>$(i).value);
-$('reset').onclick=()=>{IN.forEach((i,k)=>$(i).value=V0[k]);$('hol').value=HOL;smp=new Map(Object.entries(D0));gen=genMap();cars=CARS0();dod=structuredClone(DOD0);sel=0;X={};DEF={...DEF0};months=new Set([3,4,5,9,10]);build();init();draw();$('msg').textContent='처음 값으로 돌렸습니다.'};
+$('reset').onclick=()=>{IN.forEach((i,k)=>$(i).value=V0[k]);$('hol').value=HOL;smp=new Map(Object.entries(D0));gen=genMap();cars=CARS0();dod=structuredClone(DOD0);sel=0;X={};DEF={...DEF0};months=new Set([1,2,3,4,5,6,7,8,9,10,11,12]);build();init();draw();$('msg').textContent='처음 값으로 돌렸습니다.'};
 $('hol').value=HOL;build();init();go(location.hash.slice(1));addEventListener('hashchange',()=>go(location.hash.slice(1)));
 let W0=0;const ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(w!==W0){W0=w;soon()}});ro.observe(document.body);
 }

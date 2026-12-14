@@ -1,11 +1,12 @@
-"""template.html에 제주 하루전 SMP와 2025년 제주 태양광·풍력 발전량을 넣어 한 파일짜리 계산기를 만든다 → V2G_열화비용_계산기.html"""
+"""template.html에 2026년 제주 하루전 SMP와 2025년 제주 태양광·풍력 발전량을 넣어 한 파일짜리 계산기를 만든다 → V2G_열화비용_계산기.html"""
 import json, pathlib, sys
 import pandas as pd
 H = pathlib.Path(__file__).resolve().parent
-s = pd.read_csv(H.parent / "data/smp/smp_hourly.csv", dtype={"date": str, "hour": int}).drop_duplicates(["date", "hour", "areaName"])
-p = s[s.areaName == "제주"].pivot(index="date", columns="hour", values="smp").dropna()
+s = pd.read_csv(H.parent / "data/smp/smp_jeju_epsis.csv", dtype={"date": str, "hour": int})   # 2026년 제주 시간별 SMP (src/fetch_epsis_jeju.py)
+p = s.pivot(index="date", columns="hour", values="smp").dropna()
 assert list(p.columns) == list(range(1, 25))
 d = {f"{k[:4]}-{k[4:6]}-{k[6:]}": [round(v, 2) for v in r] for k, r in zip(p.index, p.values.tolist())}
+pd.DataFrame([[k, *r] for k, r in d.items()], columns=["날짜"] + [f"{h}시" for h in range(1, 25)]).to_csv(H / "예시자료/2_제주_시간별SMP.csv", index=False, encoding="utf-8-sig")
 g = pd.read_csv(H.parent / "data/raw_kpx_gen/kpx_solar_wind_2025.csv", encoding="cp949")
 g.columns = ["d", "h", "r", "f", "v"]; g["f"] = g["f"].str.strip(); g = g[g["r"].str.strip() == "제주도"]
 w = {f: x.pivot_table(index="d", columns="h", values="v", aggfunc="sum") for f, x in g.groupby("f")}
