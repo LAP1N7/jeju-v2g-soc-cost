@@ -95,6 +95,8 @@ section.sec{margin-top:40px}details{border-top:1px solid var(--line);padding:10p
     <section><h3>③ 온도: 추울 때 충전하면 빨리 닳는다</h3><div class="fig s" id="g-tmp" role="img" aria-label="온도별 배수"></div><p class="read">25도를 1로 봤을 때 10도에서는 약 2.8배입니다. 처음 값 18.1도는 제주 봄·가을 주말 기온을 시간별로 반영한 것과 같은 값입니다. <a href="https://doi.org/10.35097/1969">KIT</a></p></section>
     <section><h3>④ 속도: 천천히 충전할수록 덜 닳는다</h3><div class="fig s" id="g-crt" role="img" aria-label="속도별 배수"></div><p class="read">가정용 7 kW는 큰 배터리에서는 아주 느린 속도(약 0.07C)입니다. 시험은 0.33C까지만 있어서 그보다 느린 쪽은 곡선을 늘린 값입니다. <a href="https://doi.org/10.35097/1969">KIT</a></p></section>
   </div>
+  <section class="sec"><h2>열화 비용이 틀렸다면 결론도 바뀌나</h2><p>열화 비용은 어떤 자료를 쓰느냐에 따라 달라집니다. 작게 잡은 값(저), 계산에 쓴 값(기준), 크게 잡은 값(고)으로 각각 계산했습니다. 대상일마다 빠짐없이 V2G를 할 때입니다.</p>
+    <div class="two" style="margin-top:8px"><div><div class="fig" id="g-sens" role="img" aria-label="열화 비용 저·기준·고별 연 이익"></div></div><div class="scroll"><table id="t-sens"></table></div></div><p class="read" id="sens-read"></p></section>
   <section class="sec"><h2>왜 이렇게 계산했나</h2>
     <p><b>"배터리 값 ÷ 총 수명"으로 나누지 않은 이유.</b> 그렇게 하면 얕게 쓰나 깊게 쓰나 1 kWh 값이 같아집니다. 실제로는 깊이가 2배가 되면 한 번 쓸 때 닳는 양이 약 <span id="x2"></span>배가 됩니다.</p>
     <p><b>세워 둘 때 닳는 몫을 뺀 이유.</b> 전기차는 V2G를 하지 않아도 주차해 둡니다. 그때 생기는 열화는 차주가 이미 감수한 것이라 V2G 비용에 넣지 않았습니다. 소형 셀은 같은 기간 세워 둔 셀이 닳은 양을 뺐습니다. EV 셀은 세워 둔 셀 자료가 없어 빼지 못했으므로 실제보다 조금 많게 잡힌 값입니다.</p>
@@ -199,7 +201,7 @@ function fitD(T){const P=T.filter(r=>r[0]>0&&r[1]>0).map(r=>[Math.log(r[0]/100),
 let FIT={};
 const fT=t=>{for(let i=1;i<TT.length;i++)if(t<=TT[i][0]||i===TT.length-1){const [a,x]=TT[i-1],[b,y]=TT[i],k=Math.max(0,Math.min(1,(t-a)/(b-a)));return Math.exp(Math.log(x)*(1-k)+Math.log(y)*k)}},fC=c=>Math.exp(KR*(c-.5));
 const fP=(s,w)=>{let t=0;for(let i=0;i<10;i++)t+=Math.max(0,Math.min(s+w,(i+1)/10)-Math.max(s,i/10))*FP[i];return w>0?t/w:0};
-const packW=q=>q.usd*num($('fx').value),dep=(w,q)=>packW(q)*FIT[q.cell].A*Math.pow(w,FIT[q.cell].B-1)/.2,cost=(s,w,q)=>w>0?dep(w,q)*fP(s,w)*fT(q.tmp)*fC(q.p/q.cap):0;
+const packW=q=>q.usd*num($('fx').value),dep=(w,q)=>packW(q)*Math.max(FIT[q.cell].A*Math.pow(w,FIT[q.cell].B-1),q.flat?dod[q.cell][0][1]*1e-5/(dod[q.cell][0][0]/100):0)/.2,cost=(s,w,q)=>w>0?dep(w,q)*fP(s,w)*fT(q.tmp)*fC(q.p/q.cap):0;
 const hrs=(s,e)=>{const m=Array(24).fill(false);if(s===e||(s===0&&e===24))return m.fill(true);for(let h=0;h<24;h++)m[h]=s<e?h>=s&&h<e:h>=s||h<e;return m};
 const cum=(l,P,E)=>{let t=0;for(const x of l){if(E<=1e-9)break;const q=P<E?P:E;t+=q*x;E-=q}return t};
 let DY=[],SUR=[],YR=1;
@@ -263,6 +265,12 @@ function aging(r){const q=r.q,F=FIT[q.cell],s=r.ok?r.best.s:q.lo/100,w=r.ok?r.be
   const xt=[];for(let i=0;i<=40;i++)xt.push(i);plot($('g-tmp'),{xs:xt,x0:0,x1:40,y0:0,y1:3.6,series:[{y:xt.map(fT),c:'var(--sea)'}],dots:TT.map(a=>({x:a[0],y:a[1],c:'var(--ink)',r:5})),vl:[q.tmp],xf:x=>x+'℃',yf:f1,yl:'배수',xl:'배터리 온도',tip:i=>`${xt[i]}℃<br>${fT(xt[i]).toFixed(2)}배`});
   const xc=[];for(let i=0;i<=20;i++)xc.push(i/20);plot($('g-crt'),{xs:xc,x0:0,x1:1,y0:0,y1:1.8,series:[{y:xc.map(fC),c:'var(--sea)'}],vl:[q.p/q.cap],xf:x=>f1(x)+'C',yf:f1,yl:'배수',xl:'속도 (1C = 1시간에 완충)',tip:i=>`${xc[i]}C<br>${fC(xc[i]).toFixed(2)}배`});
   $('o-usd').textContent=f1(q.usd);$('o-pack').textContent=f0(packW(q))}
+const CASES=[['저','EV 각형 셀, 팩 88달러','var(--mut)',{cell:'prism',usd:88}],['기준','EV 파우치 셀, 팩 104달러','var(--sea)',{cell:'pouch',usd:104}],['고','EV 파우치 셀, 얕게 써도 이득 없음, 팩 130달러','var(--mand)',{cell:'pouch',usd:130,flat:1}]];
+function sensCalc(r){const q=r.q,s=q.lo/100,n=DY.length||1,m=Math.max(0,...r.T.map(t=>Math.min(t.n,Math.floor((q.hi/100-s)/.005+1e-6))));return CASES.map(c=>{const Q={...q,...c[3]},y=[0],u=[0],p=[0];for(let i=1;i<=m;i++){const w=i*.005;u.push(cost(s,w,Q));const d=u[i]*w*q.cap;let b=-Infinity,e=0;for(const t of r.T)if(i<=t.n){let g=0,h=0;for(const x of t.G){const z=x[i]-d;g+=z;if(z>0)h+=z}b=Math.max(b,g);e=Math.max(e,h)}y.push(b/YR);p.push(e/YR)}let k=0,be=0,j=0;y.forEach((v,i)=>{if(v>y[k])k=i;if(i&&v>0)be=i});p.forEach((v,i)=>{if(v>p[j])j=i});return{c,y,u,k,be,j,p,m}})}
+function sens(r){if(!r.T.length){$('g-sens').innerHTML=$('t-sens').innerHTML='';$('sens-read').textContent='옮길 수 있는 전기가 없어 비교할 수 없습니다.';return}const S=sensCalc(r),xs=S[0].y.map((_,i)=>i*.5),top=Math.max(...S.map(a=>a.y[a.k]),100);
+  plot($('g-sens'),{xs,x0:0,x1:Math.max(10,xs[xs.length-1]),y0:-top*.5,y1:top*1.15,series:S.map(a=>({y:a.y,c:a.c[2],w:3,d:a.c[0]==='저'?'7 5':''})),dots:S.filter(a=>a.k).map(a=>({x:xs[a.k],y:a.y[a.k],c:a.c[2],r:6})),xf:t=>t+'%',yf:f0,yl:'1년에 남는 돈 (원/대)',xl:'하루에 쓰는 배터리 (%)',tip:i=>`하루 ${f1(xs[i])}%<br>`+S.map(a=>`${a.c[0]}: ${f0(a.y[i])}원`).join('<br>')});
+  $('t-sens').innerHTML='<thead><tr><th>열화 비용</th><th>가장 이익인<br>사용량</th><th>그때 단가<br>(원/kWh)</th><th>연 이익<br>(원)</th><th>이만큼 넘으면<br>손해</th></tr></thead><tbody>'+S.map(a=>`<tr><td><b style="color:${a.c[2]}">${a.c[0]}</b><br><span class="mut">${a.c[1]}</span></td><td><b>${f1(xs[a.k])}%</b></td><td>${f1(a.u[a.k])}</td><td>${f0(a.y[a.k])}</td><td>${a.be===a.m?'없음':f1(xs[a.be])+'%'}</td></tr>`).join('')+'</tbody>';
+  $('sens-read').innerHTML=S[2].k?`열화 비용을 크게 잡아도 <b>하루 ${f1(xs[S[2].be])}%까지는 이익이 나고, ${f1(xs[S[2].k])}%에서 가장 많이 남습니다.</b> 이익이 나는 날만 고르면 가장 좋은 사용량은 저 ${f1(xs[S[0].j])}%, 기준 ${f1(xs[S[1].j])}%, 고 ${f1(xs[S[2].j])}%입니다.`:'열화 비용을 크게 잡으면 매번 할 때 이익이 나는 사용량이 없습니다.'}
 function limits(r,A){const g=k=>[0,1,2].map(i=>num($(k+i).value)),c=g('cap'),L=g('lf'),y=[c[0]/L[2],c[1]/L[1],c[2]/L[0]].map(x=>x*1e4);y.forEach((x,i)=>$('y'+i).textContent=f0(x));$('o-lo').textContent=f0(r.q.lo);
   $('payb').innerHTML=r.ok?`${esc(cars[sel].n)}의 추천 조건 이익은 1년에 ${f0(r.year)}원인데, 충전기 추가비용은 1년에 ${f0(y[1])}원입니다. <b>전기 가격차만으로는 ${f0(c[1]*1e4/r.year)}년이 걸려 사실상 회수되지 않습니다.</b> 가장 싼 경우에도 ${f0(c[0]*1e4/r.year)}년입니다.`:'이익이 나지 않아 회수할 수 없습니다.';
   $('lim').innerHTML=A.map((a,i)=>`<tr><td>${esc(cars[i].n)}</td><td>${f0(Math.max(0,a.q.hi-a.q.lo))}%</td><td>${a.T.length?f1(Math.min(100,Math.max(...a.T.map(t=>t.Em))/a.q.cap*100))+'%':'0%'}</td><td><b>${a.ok?pct(a.best.w):'0%'}</b></td></tr>`).join('')}
@@ -290,7 +298,7 @@ function draw(){setup();const b=base(cars[sel]),q={...b,...X},A=cars.map(c=>solv
   $('day-read').innerHTML=r.ok?`<b>읽는 법.</b> 선은 배터리 잔량입니다. 싼 낮에 올라갔다가 비싼 저녁에 내려옵니다. 시간은 자주 뽑힌 시간대이고, 전날 나오는 가격을 보고 <b>저녁 판매가 × ${f0(q.eta)}% − 낮 구매가가 ${f0(r.best.c)}원/kWh보다 큰 날</b>에만 운영합니다.`:'';
   const row=(t,a,z)=>`<tr><td>${t}</td><td>${a}</td><td><b>${z}</b></td></tr>`,df=r0.year?Math.round((r.year/r0.year-1)*100):0;$('cmp').innerHTML=row('SoC 창',win(r0),win(r))+row('운영일 (년)',f0(r0.perYear)+'일',f0(r.perYear)+'일')+row('열화 비용',r0.ok?f1(r0.best.c)+'원':'–',r.ok?f1(r.best.c)+'원':'–')+row('연 이익',f0(r0.year)+'원',f0(r.year)+'원'+(df?` (${df>0?'+':''}${df}%)`:''));
   $('carres').innerHTML='<thead><tr><th>차량</th><th>SoC 창</th><th>운영일<br>(년)</th><th>열화 비용<br>(원/kWh)</th><th>연 이익<br>(원/대)</th></tr></thead><tbody>'+A.map((a,i)=>`<tr><td>${esc(cars[i].n)}</td><td><b>${win(a)}</b></td><td>${a.ok?f0(a.perYear):'0'}</td><td>${a.ok?f1(a.best.c):'–'}</td><td>${f0(a.year)}</td></tr>`).join('')+'</tbody>';
-  if(tab==='plan'){dayFig($('g-day'),r);widthFig($('g-w'),r);mapFig($('g-map'),r)}if(tab==='aging')aging(r);if(tab==='limits')limits(r,A);if(tab==='data'){heat($('g-h'));genFig($('g-g'))}}
+  if(tab==='plan'){dayFig($('g-day'),r);widthFig($('g-w'),r);mapFig($('g-map'),r)}if(tab==='aging'){aging(r);sens(r)}if(tab==='limits')limits(r,A);if(tab==='data'){heat($('g-h'));genFig($('g-g'))}}
 let raf=0;const soon=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)};
 function go(t,push){if(!$(t)||!['plan','aging','limits','data'].includes(t))t='plan';tab=t;for(const b of document.querySelectorAll('nav button')){const on=b.dataset.t===t;b.setAttribute('aria-selected',on);$(b.dataset.t).hidden=!on}if(push)try{history.replaceState(null,'','#'+t)}catch{}draw()}
 document.querySelector('nav').onclick=e=>{const t=e.target.dataset.t;if(t)go(t,true)};
