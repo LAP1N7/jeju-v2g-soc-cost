@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V2G 열화 비용 계산기</title>
+<meta name="claude:search" content="제주 낮의 싼 전기를 전기차에 담았다가 저녁에 내보낼 때 배터리를 어느 SoC 구간까지 써야 이익인지 계산하는 도구. 열화 비용을 깊이, SoC 위치, 온도, 속도로 나눠 구하고 추천 SoC 창과 충전·방전 시간, 운영할 날을 자동으로 정한다. 차량, SMP, 발전량, 비용 CSV를 넣을 수 있다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* VOICE work: 배터리를 모르는 팀원도 읽는 계산 도구
+   IDEA 발전소 운전실의 하루 운전표: 추천 운전 계획 한 장이 먼저 보인다
+   PICTURE 24시간 축 위에 SoC가 올라갔다 내려오는 추천 하루 운전표
+   COLOUR 흰 바탕, 제주 바다색(방전), 감귤색(충전)
+   TYPE IBM Plex Sans KR 하나, 굵기로 구분
+   LAYOUT 탭 4개. 첫 탭은 답 한 문장 → 운전표 + 값 바꾸기 → 그래프 2개. 좁으면 한 열 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1a22);--ink:light-dark(#10242f,#e8f0f3);--mut:light-dark(#4d6875,#9bb2bd);--line:light-dark(#d5e0e5,#2a3d48);--pan:light-dark(#f2f7f9,#15252f);--sea:light-dark(#0b5f7d,#63bcd8);--mand:light-dark(#d95d00,#ff9a4d);--mandbg:light-dark(#fdebdd,#3a2415);--seabg:light-dark(#dceef5,#12323f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+main{max-width:1180px;margin:auto;padding:26px max(4vw,16px) 70px}
+h1{font-size:clamp(26px,3.2vw,34px);line-height:1.15;margin:0 0 6px;letter-spacing:-.02em}
+h2{font-size:20px;line-height:1.35;margin:0 0 4px;letter-spacing:-.01em}h3{font-size:17px;margin:0 0 2px}
+p{margin:0 0 10px;max-width:70ch}.mut{color:var(--mut);font-size:14.5px}a{color:var(--sea)}
+nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:2px solid var(--line);margin:18px 0 22px}
+nav button{font:inherit;font-weight:500;color:var(--mut);background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:9px 14px;min-height:44px;cursor:pointer}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--mand);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button,.btn{font:inherit;font-size:14.5px;border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:8px;padding:7px 12px;min-height:42px;cursor:pointer;text-align:left}
+.chips button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:var(--bg);font-weight:500}
+.btn:hover,.chips button:hover{border-color:var(--sea)}
+:is(button,input,select,textarea,summary,a):focus-visible{outline:3px solid var(--mand);outline-offset:2px}
+.ans{font-size:clamp(23px,3vw,32px);line-height:1.3;font-weight:700;margin:20px 0 4px;max-width:none;letter-spacing:-.02em;text-wrap:balance}
+.ans b{color:var(--mand);white-space:nowrap}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:30px;align-items:start;margin-top:18px}
+.fig{position:relative;height:300px}.fig.t{height:330px}.fig.s{height:210px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+svg text{font-size:13px;fill:var(--mut)}svg .k{fill:var(--ink);font-weight:500;font-size:14px}svg .w{fill:var(--bg);font-weight:500}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13.5px;line-height:1.5;white-space:nowrap;box-shadow:0 4px 14px #0003;z-index:3}
+.facts{display:grid;grid-template-columns:repeat(5,auto);gap:4px 22px;margin:10px 0 0;justify-content:space-between}
+.facts dt{font-size:14px;color:var(--mut)}.facts dd{margin:0;font-weight:700;font-size:18px;white-space:nowrap}.facts div{display:block}
+.try{background:var(--pan);border-radius:12px;padding:16px 18px}
+.sl{display:block;margin:12px 0 0;font-size:14.5px}.sl span{display:flex;justify-content:space-between;gap:8px}.sl b{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--mand);height:28px;margin:0}
+.cmp{width:100%;margin-top:12px}.cmp td,.cmp th{padding:5px 0}
+.q{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.q .btn{padding:5px 10px;min-height:38px;font-size:14px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 34px;margin-top:40px}
+.read{border-left:0;background:var(--pan);border-radius:8px;padding:9px 12px;font-size:14.5px;margin:8px 0 0;max-width:none}
+.eq{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0 4px}
+.eq div{border-radius:10px;padding:12px 14px;background:var(--pan)}.eq .r{background:var(--mandbg)}.eq b{display:block;font-size:24px;line-height:1.25;font-variant-numeric:tabular-nums}.eq span{font-size:14px;color:var(--mut)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:8px;text-align:right}th{font-weight:500;color:var(--mut);vertical-align:bottom}
+th:first-child,td:first-child,.l{text-align:left!important}
+input[type=number],input[type=text],select,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%;min-height:40px}
+td input{min-width:68px;text-align:right}td input[type=text]{min-width:210px;text-align:left}
+tr.sum td{font-weight:700;border-top:2px solid var(--ink)}
+.files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:13px 15px;background:var(--pan);cursor:pointer;display:block}.drop:hover,.drop.over{border-color:var(--mand)}.drop:focus-within{outline:3px solid var(--mand)}
+.drop b{display:block}.drop input{position:absolute;opacity:0;width:1px;height:1px}.st{font-size:14px;color:var(--mut);overflow-wrap:anywhere}.st.err{color:var(--mand);font-weight:500}
+.warn{background:var(--mandbg);border-radius:10px;padding:12px 15px;margin:12px 0}
+section.sec{margin-top:40px}details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;font-weight:500;min-height:30px}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.eq{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.two,.files{grid-template-columns:minmax(0,1fr)}nav button{padding:8px 9px;font-size:15px}.fig.t{height:290px}}
+</style></head><body><main>
+<h1>V2G 열화 비용 계산기</h1>
+<p>제주의 싼 낮 전기를 전기차에 담았다가 저녁에 내보낼 때, <b>배터리를 어느 구간까지 써야 닳는 값보다 버는 돈이 큰지</b> 계산합니다.</p>
+<nav role="tablist" aria-label="화면"><button role="tab" data-t="plan">추천 조건</button><button role="tab" data-t="aging">열화 비용</button><button role="tab" data-t="limits">충전기·SoC 범위</button><button role="tab" data-t="data">자료 넣기</button></nav>
+
+<div id="plan" role="tabpanel">
+  <div class="chips" id="carpick" role="group" aria-label="차량 선택"></div>
+  <p class="ans" id="ans" aria-live="polite"></p><p class="mut" id="sub"></p><div id="warn"></div>
+  <div class="top">
+    <div><h2>추천 하루 운전표</h2>
+      <div class="fig t" id="g-day" role="img" aria-label="추천 하루 운전표"></div>
+      <dl class="facts" id="facts"></dl>
+      <p class="read" id="day-read"></p>
+      <h2 style="margin-top:30px">하루에 배터리를 몇 % 쓸 때 가장 많이 남나</h2><div class="fig" id="g-w" role="img" aria-label="하루 사용량별 연 이익"></div><p class="read" id="w-read"></p></div>
+    <div class="try"><h2>값을 바꿔 보기</h2><p class="mut" style="margin:0">움직이면 추천 조건이 다시 계산됩니다.</p>
+      <label class="sl"><span>배터리 셀 자료</span><select id="cell1"></select></label><div id="sliders"></div>
+      <div class="q" id="quick"></div>
+      <table class="cmp"><thead><tr><th></th><th>처음</th><th>지금</th></tr></thead><tbody id="cmp"></tbody></table></div>
+  </div>
+  <div class="two">
+    <section><h2>SoC 창 지도: 어디부터 어디까지 쓸까</h2>
+      <div class="chips" id="mapmode" role="group" aria-label="지도에 보일 값"><button data-m="year" aria-pressed="true">연 이익 (원)</button><button data-m="cost" aria-pressed="false">열화 비용 (원/kWh)</button></div>
+      <div class="fig t" id="g-map" role="img" aria-label="SoC 창별 값"></div><p class="read" id="map-read"></p></section>
+    <section><h2>차량별 추천 조건</h2><p class="mut">차량 스펙은 '자료 넣기' 탭에서 바꿉니다.</p><div class="scroll"><table id="carres"></table></div></section>
+  </div>
+</div>
+
+<div id="aging" role="tabpanel" hidden>
+  <h2>1 kWh를 내보낼 때마다 배터리가 얼마나 닳나</h2>
+  <p>추천 구간에서는 이렇게 계산됩니다.</p>
+  <div class="two" style="margin-top:0;gap:14px"><label>배터리 셀 자료<select id="cell2"></select></label><p class="mut" id="cell-t" style="align-self:end;margin:0"></p></div>
+  <div class="eq" id="eq"></div><p class="mut" id="eq-t"></p>
+  <div class="two">
+    <section><h3>① 깊이: 깊게 쓸수록 빨리 닳는다</h3><div class="fig s" id="g-dod" role="img" aria-label="방전 깊이별 열화 비용"></div><p class="read" id="dod-read"></p></section>
+    <section><h3>② 위치: 높은 SoC에서 쓸수록 빨리 닳는다</h3><div class="fig s" id="g-pos" role="img" aria-label="SoC 구간별 배수"></div><p class="read">10~20% 구간보다 80~90% 구간이 약 6배 빨리 닳습니다. 90% 위와 10% 아래는 급격히 나빠져 피합니다. <a href="https://doi.org/10.3390/app8101825">Wikner 2018</a>(하이브리드차용 26 Ah 파우치), 양 끝은 <a href="https://doi.org/10.35097/1969">KIT</a></p></section>
+    <section><h3>③ 온도: 추울 때 충전하면 빨리 닳는다</h3><div class="fig s" id="g-tmp" role="img" aria-label="온도별 배수"></div><p class="read">25도를 1로 봤을 때 10도에서는 약 2.8배입니다. 처음 값 18.1도는 제주 봄·가을 주말 기온을 시간별로 반영한 것과 같은 값입니다. <a href="https://doi.org/10.35097/1969">KIT</a></p></section>
+    <section><h3>④ 속도: 천천히 충전할수록 덜 닳는다</h3><div class="fig s" id="g-crt" role="img" aria-label="속도별 배수"></div><p class="read">가정용 7 kW는 큰 배터리에서는 아주 느린 속도(약 0.07C)입니다. 시험은 0.33C까지만 있어서 그보다 느린 쪽은 곡선을 늘린 값입니다. <a href="https://doi.org/10.35097/1969">KIT</a></p></section>
+  </div>
+  <section class="sec"><h2>왜 이렇게 계산했나</h2>
+    <p><b>"배터리 값 ÷ 총 수명"으로 나누지 않은 이유.</b> 그렇게 하면 얕게 쓰나 깊게 쓰나 1 kWh 값이 같아집니다. 실제로는 깊이가 2배가 되면 한 번 쓸 때 닳는 양이 약 <span id="x2"></span>배가 됩니다.</p>
+    <p><b>세워 둘 때 닳는 몫을 뺀 이유.</b> 전기차는 V2G를 하지 않아도 주차해 둡니다. 그때 생기는 열화는 차주가 이미 감수한 것이라 V2G 비용에 넣지 않았습니다. 소형 셀은 같은 기간 세워 둔 셀이 닳은 양을 뺐습니다. EV 셀은 세워 둔 셀 자료가 없어 빼지 못했으므로 실제보다 조금 많게 잡힌 값입니다.</p>
+    <p><b>EV 셀 자료의 주의점.</b> 중고 셀(처음 용량의 약 94%)이고, 25도에서 시험한 12개 가운데 3개는 400회 안에 용량이 급격히 떨어져 곡선에서 뺐습니다. 원래 약한 셀이면 이 계산보다 빨리 닳을 수 있습니다.</p></section>
+  <section class="sec"><h2>계산에 쓴 값</h2><p class="mut">고치면 모든 탭이 다시 계산됩니다.</p>
+    <div class="two" style="margin-top:8px"><div class="scroll"><table><thead><tr><th>방전 깊이 (%)</th><th>1사이클에 줄어든 용량<br>(0.001%p, 25도 0.5C로 맞춤)</th></tr></thead><tbody id="dod"></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>항목</th><th>값</th><th class="l">출처</th></tr></thead><tbody>
+      <tr><td>팩 가격 ($/kWh)</td><td id="o-usd"></td><td class="l"><a href="https://about.bnef.com/insights/clean-transport/battery-pack-prices-rise-5-to-117-per-kilowatt-hour-as-storage-demand-and-policy-changes-push-up-costs-bloombergnef/">BNEF 2026</a>, 전기 승용차 평균 104</td></tr>
+      <tr><td>환율 (원/$)</td><td><input type="number" step="any" id="fx" value="1439.4" aria-label="환율"></td><td class="l"><a href="https://www.x-rates.com/average/?from=USD&amp;to=KRW&amp;amount=1&amp;year=2026">2026년 1~11월 평균</a></td></tr>
+      <tr><td>팩 가격 (원/kWh)</td><td id="o-pack"></td><td class="l">계산</td></tr>
+      <tr><td>수명이 끝나는 용량 감소</td><td>20%</td><td class="l">이때 팩 값을 모두 쓴 것으로 봄</td></tr></tbody></table></div></div></section>
+</div>
+
+<div id="limits" role="tabpanel" hidden>
+  <h2>양방향 충전기 값은 회수되나</h2><p id="payb"></p>
+  <div class="scroll"><table><thead><tr><th>항목</th><th>저</th><th>기준</th><th>고</th><th class="l">출처</th></tr></thead><tbody>
+    <tr><td>일반 완속충전기보다 더 드는 돈 (만 원)</td><td><input type="number" id="cap0" value="193"></td><td><input type="number" id="cap1" value="714"></td><td><input type="number" id="cap2" value="1295"></td><td class="l">기준 £3,700, 저 £1,000(양산 가정): <a href="https://www.cenex.co.uk/app/uploads/2021/05/Sciurus-Trial-Insights.pdf">영국 Sciurus 실증</a>. 고 $9,000: <a href="https://www.energysage.com/ev-charging/bidirectional-ev-charging/">미국 SEPA</a>. 국내 가격은 찾지 못함</td></tr>
+    <tr><td>수명 (년)</td><td><input type="number" id="lf0" value="5"></td><td><input type="number" id="lf1" value="8"></td><td><input type="number" id="lf2" value="10"></td><td class="l">기준 <a href="https://www.mt.co.kr/economy/2026/09/30/2026093011031929867">공공급속충전기 내구연한 8년</a>, 저 <a href="https://m.newspim.com/news/view/20240923000319">환경부 교체 대상 5년</a></td></tr>
+    <tr class="sum"><td>1년 부담 (원)</td><td id="y0"></td><td id="y1"></td><td id="y2"></td><td class="l">저 = 싼 충전기 ÷ 긴 수명, 고 = 비싼 충전기 ÷ 짧은 수명</td></tr></tbody></table></div>
+  <section class="sec"><h2>SoC는 어디까지 쓸 수 있나</h2><p>쓸 수 있는 폭은 아래 두 가지 중 작은 쪽입니다. 추천 폭은 그 안에서 이익이 가장 큰 값입니다.</p>
+  <div class="scroll"><table><thead><tr><th>항목</th><th>값</th><th class="l">근거</th></tr></thead><tbody>
+    <tr><td>출발 최소 SoC (%)</td><td id="o-lo"></td><td class="l">영국 옥토퍼스의 최소 잔량 보장 30% (<a href="https://opus.lib.uts.edu.au/rest/bitstreams/955842e9-b47e-4e5d-a327-60a459000345/retrieve">UTS 보고서 23쪽</a>). 제주 하루 주행 43 km는 EV9 기준 약 8%</td></tr>
+    <tr><td>충전 상한 SoC (%)</td><td><input type="number" id="hi" value="90" min="20" max="100" aria-label="충전 상한"></td><td class="l">90% 위에서는 열화가 약 6배로 커짐 (KIT)</td></tr></tbody></table></div>
+  <div class="scroll" style="margin-top:16px"><table><thead><tr><th>차량</th><th>SoC 범위로<br>정한 폭</th><th>충전기로<br>채울 수 있는 폭</th><th>추천 폭</th></tr></thead><tbody id="lim"></tbody></table></div></section>
+</div>
+
+<div id="data" role="tabpanel" hidden>
+  <h2>CSV를 넣으면 바로 다시 계산됩니다</h2><p class="mut">파일은 이 브라우저 안에서만 읽고 어디에도 보내지 않습니다. 지금은 예시 자료가 들어 있습니다.</p>
+  <div class="files">
+    <label class="drop" data-k="car"><input type="file" accept=".csv,.txt,.tsv"><b>① 차량 스펙</b><span class="st" id="st-car"></span></label>
+    <label class="drop" data-k="smp"><input type="file" accept=".csv,.txt,.tsv"><b>② 시간별 SMP</b><span class="st" id="st-smp"></span></label>
+    <label class="drop" data-k="gen"><input type="file" accept=".csv,.txt,.tsv"><b>③ 재생에너지 발전량</b><span class="st" id="st-gen"></span></label>
+    <label class="drop" data-k="asm"><input type="file" accept=".csv,.txt,.tsv"><b>④ 비용 가정</b><span class="st" id="st-asm"></span></label></div>
+  <section class="sec"><h2>차량</h2><p class="mut">연결 시간은 충전기에 꽂혀 있는 시간입니다. 배터리 용량은 실제 제원, 연결 시간과 대수는 예시라 A 담당 값으로 바꿔야 합니다.</p>
+    <div class="scroll"><table id="cars"></table></div><div class="chips" style="margin-top:10px"><button id="add">차량 추가</button><button id="cp-form">차량 CSV 양식 복사</button><button id="cp-res">결과 표 복사</button><button id="reset">모두 처음 값으로</button><span class="mut" id="msg" role="status"></span></div></section>
+  <section class="sec"><h2>계산할 날</h2><div class="chips" id="months" role="group" aria-label="월"></div>
+    <div class="two" style="margin-top:12px;gap:14px"><label>요일<select id="dtype"><option value="off">주말·공휴일</option><option value="work">평일</option><option value="all">모든 날</option></select></label>
+    <label>충전할 수 있는 시간<select id="rule"><option value="sur">낮 잉여 시간만 (과제 목적)</option><option value="any">하루 중 아무 때나</option></select></label></div>
+    <p class="mut" id="sur-t" style="margin-top:8px"></p></section>
+  <div class="two"><section><h2>언제 전기가 싼가</h2><div class="fig" id="g-h" role="img" aria-label="월별 시간대별 평균 SMP"></div><p class="read" id="heat-t"></p></section>
+    <section><h2>재생에너지가 많은 시간</h2><div class="fig" id="g-g" role="img" aria-label="시간대별 발전량"></div><p class="read" id="gen-t"></p></section></div>
+  <section class="sec"><details><summary>넣을 수 있는 CSV 모양</summary>
+    <p><b>차량:</b> 이름, 배터리용량(kWh), 충전기출력(kW), 연결시작(시), 연결종료(시), 최소SoC(%), 최대SoC(%), 대수. 뒤의 세 열은 비워도 됩니다.</p>
+    <p><b>SMP:</b> 날짜와 1~24시가 옆으로 펼쳐진 표, 또는 날짜·시간·값이 쌓인 표. 지역 열이 있으면 제주만 씁니다.</p>
+    <p><b>발전량:</b> 공공데이터포털 15065269 원본 그대로, 또는 날짜·시간·태양광·풍력 표.</p>
+    <p><b>비용 가정:</b> B_비용가정표 엑셀의 '가정표' 시트를 CSV로 저장한 것(항목, 저, 기준, 고).</p></details>
+  <details><summary>계산 방법과 한계</summary>
+    <p>SoC 창의 시작과 폭, 충전과 방전을 나누는 시각을 모두 바꿔 보며, 이익이 나는 날만 운영할 때 1년 이익이 가장 큰 조합을 고릅니다. 하루 순이익 = 왕복 효율 × 저녁 판매액 − 낮 구매액 − 열화 비용. 낮에 창의 아래쪽에서 시작해 저녁에 다시 그 값으로 돌아온다고 봅니다.</p>
+    <p>SMP로 사고판다고 단순화했고, 충전기 값은 이익에서 빼지 않고 따로 보여 줍니다. 깊이 자료는 EV에서 떼어낸 셀이지만 EV9 셀 자체는 아닙니다. 위치(NMC+LMO 26 Ah 셀)와 온도·속도(3 Ah 원통형 셀) 배수는 다른 셀에서 가져왔습니다. 네 변수의 영향이 서로 곱해진다고 본 것도 가정입니다.</p>
+    <p>처음 들어 있는 자료: 전력거래소 제주 하루전 SMP(15131225), 2025년 제주 태양광·풍력 전력거래량(15065269, 자가용 설비 제외).</p></details>
+  <details><summary>공휴일 목록</summary><textarea id="hol" rows="5" aria-label="공휴일 목록"></textarea></details></section>
+</div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i), D0=/*__SMP__*/{}, G0=/*__GEN__*/{};
+const HOL='2024-01-01,2024-02-09,2024-02-12,2024-03-01,2024-04-10,2024-05-06,2024-05-15,2024-06-06,2024-08-15,2024-09-16,2024-09-17,2024-09-18,2024-10-01,2024-10-03,2024-10-09,2024-12-25,2025-01-01,2025-01-27,2025-01-28,2025-01-29,2025-01-30,2025-03-03,2025-05-05,2025-05-06,2025-06-03,2025-06-06,2025-08-15,2025-10-03,2025-10-06,2025-10-07,2025-10-08,2025-10-09,2025-12-25,2026-01-01,2026-02-16,2026-02-17,2026-02-18,2026-03-02,2026-05-05,2026-05-25,2026-06-03,2026-08-17,2026-09-24,2026-09-25,2026-10-05,2026-10-09,2026-12-25';
+const CARS0=()=>[{n:'공항 주차 EV9',cap:99.8,p:7,s:0,e:24,lo:'',hi:'',q:50},{n:'렌터카 아이오닉 9',cap:110.3,p:7,s:9,e:22,lo:'',hi:'',q:20},{n:'관공서 EV9 스탠다드',cap:76.1,p:7,s:0,e:24,lo:'',hi:'',q:30},{n:'저녁에 꽂는 가정 EV9',cap:99.8,p:7,s:18,e:9,lo:'',hi:'',q:100}];
+/* 열화 모델 값: src/aging_model.py */
+const DOD0={"pouch": [[40.0, 1.23], [60.0, 1.99], [70.0, 2.51], [80.0, 6.91]], "prism": [[40.0, 0.721], [60.0, 1.53], [70.0, 2.03], [80.0, 4.63]], "small": [[20.0, 1.04], [60.0, 6.3], [25.9, 1.52], [46.1, 5.99], [67.8, 10.09], [97.6, 23.0]]},CELL={pouch:['EV 파우치 65 Ah','EV에서 떼어낸 NMC 파우치 셀입니다. EV9 셀도 NCM 파우치이고 크기가 비슷해(계산상 약 60 Ah) 기본값으로 씁니다.'],prism:['EV 각형 141 Ah','EV에서 떼어낸 NMC 각형 셀입니다. 모양은 EV9과 다르고, 셋 가운데 가장 덜 닳습니다.'],small:['소형 시험 셀','노트북·실험용 3 Ah 이하 셀(Sandia, ISU)입니다. EV 셀보다 훨씬 빨리 닳아 비교용으로만 둡니다.']};
+const FP=[90.388, 0.329, 0.409, 0.61, 0.856, 1.028, 1.246, 1.576, 1.945, 5.893], TT=[[0, 3.323], [10, 2.839], [25, 1.0], [40, 1.007]], KR=0.9314;
+const SL=[['usd','배터리 팩 가격','$/kWh',40,200,1,104],['eta','왕복 효율','%',70,95,1,87],['p','충전기 출력','kW',3,22,.5,7],['cap','배터리 용량','kWh',40,120,.1,99.8],['lo','출발 최소 SoC','%',10,60,5,30],['tmp','배터리 온도','℃',0,40,.1,18.1]];
+const QK=[['팩 가격 30% 하락',{usd:73}],['11 kW 충전기',{p:11}],['겨울 5℃',{tmp:5}],['여름 28℃',{tmp:28}],['최소 SoC 20%',{lo:20}]];
+const N0=new Intl.NumberFormat('ko-KR',{maximumFractionDigits:0}),f0=v=>N0.format(Math.round(v)||0),f1=v=>(Math.round(v*10)/10).toLocaleString('ko-KR'),pct=w=>f1(w*100)+'%',num=s=>{const v=parseFloat(String(s??'').replace(/[, %]/g,''));return Number.isFinite(v)?v:NaN};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const genMap=()=>Object.keys(G0).length?new Map(Object.entries(G0).map(([d,[s,w]])=>[d,{'태양광':s,'풍력':w}])):null;
+let smp=new Map(Object.entries(D0)),gen=genMap(),cars=CARS0(),dod=structuredClone(DOD0),sel=0,months=new Set([3,4,5,9,10]),X={},mapm='year',tab='plan',R=null;
+
+/* ---------- CSV ---------- */
+const decode=buf=>{let t=new TextDecoder('utf-8').decode(buf);if(t.slice(0,20000).split(String.fromCharCode(65533)).length>3)t=new TextDecoder('euc-kr').decode(buf);return t.replace(/^\uFEFF/,'')};
+function split(line,d){if(!line.includes('"'))return line.split(d).map(s=>s.trim());const o=[];let c='',q=false;for(let i=0;i<line.length;i++){const ch=line[i];if(ch==='"'){if(q&&line[i+1]==='"'){c+='"';i++}else q=!q}else if(ch===d&&!q){o.push(c.trim());c=''}else c+=ch}o.push(c.trim());return o}
+function rows(text,want){const L=text.split(/\r?\n/).filter(s=>s.trim());if(L.length<2)throw Error('내용이 없습니다.');
+  const d=['\t',';',','].sort((a,b)=>L[0].split(b).length-L[0].split(a).length)[0];let h=0;while(h<Math.min(8,L.length-1)&&!want.test(L[h]))h++;if(!want.test(L[h]))throw Error('첫 줄에서 열 이름을 찾지 못했습니다.');
+  return {H:split(L[h],d).map(s=>s.replace(/\s/g,'')),L:L.slice(h+1),d}}
+const ymd=s=>{const m=/(\d{4})\D{0,2}(\d{1,2})\D{0,2}(\d{1,2})/.exec(s||'');return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):null},find=(H,re)=>H.findIndex(h=>re.test(h));
+function hourly(text,kind){const {H,L,d}=rows(text,/날짜|일자|거래일|기간|일시|date/i),a=find(H,/날짜|일자|거래일(?!시)|기간|date/i),di=a>=0?a:find(H,/일시/);
+  const hc=H.map((h,i)=>{const m=/^(?:h|시간)?0?(\d{1,2})(?:시|h)?$/i.exec(h);return m&&i!==di?[i,+m[1]]:null}).filter(Boolean),ri=find(H,/지역|area/i),fi=find(H,/연료원|발전원|에너지원|연료/),wide=hc.length>=24;
+  let hi=wide?-1:H.findIndex((h,i)=>i!==di&&/시간|시각|hour/i.test(h)),vs=[];
+  if(!wide){if(kind==='smp'){let v=H.findIndex(h=>/제주/.test(h));if(v<0)v=find(H,/smp|계통한계|가격/i);if(v<0)throw Error('SMP 값 열을 찾지 못했습니다.');vs=[[v,'SMP']]}
+    else{const s=find(H,/태양광|solar/i),w=find(H,/풍력|wind/i);if(s>=0)vs.push([s,'태양광']);if(w>=0)vs.push([w,'풍력']);if(!vs.length){const v=find(H,/발전량|거래량|mwh|값/i);if(v<0)throw Error('발전량 열을 찾지 못했습니다.');vs=[[v,null]]}}}
+  const M=new Map(),raw=[];let z=wide&&hc.some(x=>x[1]===0);
+  for(const ln of L){const c=split(ln,d);if(ri>=0&&!/제주|jeju/i.test(c[ri]||'')&&!/^9$/.test(c[ri]||''))continue;const day=ymd(c[di]);if(!day)continue;const fu=fi>=0?(/태양/.test(c[fi])?'태양광':/풍/.test(c[fi])?'풍력':null):undefined;if(fu===null)continue;
+    if(wide)for(const [i,h] of hc)raw.push([day,h,kind==='smp'?'SMP':fu||'발전량',num(c[i])]);
+    else{let h;if(hi>=0)h=parseInt(c[hi]);else{const m=/[ T](\d{1,2}):/.exec(c[di]);h=m?+m[1]:NaN}if(!Number.isFinite(h))continue;if(h===0)z=true;for(const [v,nm] of vs)raw.push([day,h,nm||fu||'발전량',num(c[v])])}}
+  for(const [day,h,k,v] of raw){const i=z?h:h-1;if(i<0||i>23||!Number.isFinite(v))continue;let o=M.get(day);if(!o)M.set(day,o={});const a=o[k]||(o[k]=Array(24).fill(null));a[i]=kind==='smp'?v:(a[i]||0)+v}
+  if(!M.size)throw Error(ri>=0?'제주 자료를 찾지 못했습니다.':'읽을 수 있는 날짜와 값이 없습니다.');return M}
+const read={
+  smp(t){const M=hourly(t,'smp'),o=new Map();let bad=0;for(const [d,x] of M)x.SMP.every(v=>v!==null)?o.set(d,x.SMP):bad++;if(!o.size)throw Error('24시간이 모두 있는 날이 없습니다.');smp=o;return bad?`, 빈 시간이 있는 ${bad}일 제외`:''},
+  gen(t){gen=hourly(t,'gen');return ''},
+  car(t){const {H,L,d}=rows(t,/배터리|용량|kwh/i),ix={n:find(H,/이름|차량|차종|모델|name/i),cap:find(H,/배터리|용량|kwh/i),p:find(H,/충전기|출력|kw(?!h)/i),s:find(H,/시작/),e:find(H,/종료|끝/),lo:find(H,/최소/),hi:find(H,/최대|상한/),q:find(H,/대수|수량/)};if(ix.cap<0||ix.p<0)throw Error('배터리 용량 열과 충전기 출력 열이 필요합니다.');
+    const g=(c,k,df)=>{const v=ix[k]>=0?num(c[ix[k]]):NaN;return Number.isFinite(v)?v:df},pc=v=>v>0&&v<=1?v*100:v;
+    const o=L.map((l,i)=>{const c=split(l,d);return{n:(ix.n>=0&&c[ix.n])||'차량 '+(i+1),cap:g(c,'cap',NaN),p:g(c,'p',NaN),s:g(c,'s',0),e:g(c,'e',24),lo:pc(g(c,'lo','')),hi:pc(g(c,'hi','')),q:g(c,'q',1)}}).filter(x=>x.cap>0&&x.p>0);if(!o.length)throw Error('읽을 수 있는 차량이 없습니다.');cars=o;sel=0;X={};return ix.s<0?', 연결 시간이 없어 하루 종일로 봄':''},
+  asm(t){const {H,L,d}=rows(t,/항목/),a=find(H,/항목/),q=['저','기준','고'].map(k=>H.indexOf(k));if(q.some(i=>i<0))throw Error('저, 기준, 고 열이 필요합니다.');let n=0;const pc=x=>Math.round((x<=1?x*100:x)*10)/10;
+    for(const l of L){const c=split(l,d),h=(c[a]||'').replace(/\s/g,''),z=q.map(i=>num(c[i]));if(!Number.isFinite(z[1]))continue;const three=(k,f)=>{if(z.every(Number.isFinite)){z.forEach((x,i)=>$(k+i).value=f(x));n++}};
+      if(/^배터리팩가격\(달러/.test(h)){DEF.usd=z[1];n++}else if(/환율.*달러/.test(h)){$('fx').value=z[1];n++}else if(/왕복효율/.test(h)){DEF.eta=pc(z[1]);n++}else if(/추가비용C_charger|추가비용.*원/.test(h))three('cap',x=>Math.round(x>1e4?x/1e4:x));else if(/충전기수명/.test(h))three('lf',x=>x);else if(/충전상한/.test(h)){$('hi').value=pc(z[1]);n++}else if(/출발최소/.test(h)){DEF.lo=pc(z[1]);n++}}
+    if(!n)throw Error('아는 항목 이름이 없습니다.');return `${n}개 항목 반영`}};
+
+/* ---------- 계산 ---------- */
+const DEF0={...Object.fromEntries(SL.map(s=>[s[0],s[6]])),cell:'pouch'};let DEF={...DEF0};
+const base=c=>({usd:DEF.usd,eta:DEF.eta,p:c.p,cap:c.cap,lo:c.lo===''?DEF.lo:+c.lo,tmp:DEF.tmp,cell:DEF.cell,hi:c.hi===''?num($('hi').value):+c.hi,s:c.s,e:c.e});
+function fitD(T){const P=T.filter(r=>r[0]>0&&r[1]>0).map(r=>[Math.log(r[0]/100),Math.log(r[1]*1e-5)]),n=P.length,mx=P.reduce((s,r)=>s+r[0],0)/n,my=P.reduce((s,r)=>s+r[1],0)/n,sx=P.reduce((s,r)=>s+(r[0]-mx)**2,0),B=sx>0?P.reduce((s,r)=>s+(r[0]-mx)*(r[1]-my),0)/sx:2;return{A:Math.exp(my-B*mx),B}}
+let FIT={};
+const fT=t=>{for(let i=1;i<TT.length;i++)if(t<=TT[i][0]||i===TT.length-1){const [a,x]=TT[i-1],[b,y]=TT[i],k=Math.max(0,Math.min(1,(t-a)/(b-a)));return Math.exp(Math.log(x)*(1-k)+Math.log(y)*k)}},fC=c=>Math.exp(KR*(c-.5));
+const fP=(s,w)=>{let t=0;for(let i=0;i<10;i++)t+=Math.max(0,Math.min(s+w,(i+1)/10)-Math.max(s,i/10))*FP[i];return w>0?t/w:0};
+const packW=q=>q.usd*num($('fx').value),dep=(w,q)=>packW(q)*FIT[q.cell].A*Math.pow(w,FIT[q.cell].B-1)/.2,cost=(s,w,q)=>w>0?dep(w,q)*fP(s,w)*fT(q.tmp)*fC(q.p/q.cap):0;
+const hrs=(s,e)=>{const m=Array(24).fill(false);if(s===e||(s===0&&e===24))return m.fill(true);for(let h=0;h<24;h++)m[h]=s<e?h>=s&&h<e:h>=s||h<e;return m};
+const cum=(l,P,E)=>{let t=0;for(const x of l){if(E<=1e-9)break;const q=P<E?P:E;t+=q*x;E-=q}return t};
+let DY=[],SUR=[],YR=1;
+function days(){const hol=new Set($('hol').value.split(/[\s,]+/).filter(Boolean)),ty=$('dtype').value,o=[];for(const [d,a] of smp){const [y,m,k]=d.split('-').map(Number);if(!months.has(m))continue;const w=new Date(y,m-1,k).getDay(),off=w===0||w===6||hol.has(d);if(ty==='off'&&!off||ty==='work'&&off)continue;o.push([d,a])}return o.sort((a,b)=>a[0]<b[0]?-1:1)}
+function setup(){for(const k in dod)FIT[k]=fitD(dod[k]);DY=days();YR=Math.max(1e-9,new Set(DY.map(x=>x[0].slice(0,7))).size/Math.max(1,months.size));const J=DY.filter(([d])=>gen&&gen.has(d));
+  if(J.length){const a=Array.from({length:24},(_,h)=>J.reduce((s,[d])=>s+Object.values(gen.get(d)).reduce((z,x)=>z+(x[h]||0),0),0)/J.length),m=Math.max(...a);SUR=a.map((x,h)=>x>=.5*m?h:-1).filter(h=>h>=0)}else SUR=[9,10,11,12,13,14,15]}
+/* 나누는 시각 k마다 날짜별 가격차 이익을 미리 계산 */
+function tables(q){const on=hrs(q.s,q.e),S=$('rule').value==='any'?[...Array(24).keys()]:SUR,eta=q.eta/100,o=[];
+  for(let k=Math.min(...S)+1;k<24;k++){const ch=S.filter(h=>h<k&&on[h]),di=[];for(let h=k;h<24;h++)if(on[h])di.push(h);if(!ch.length||!di.length)continue;
+    const Em=Math.min(q.p*ch.length,q.p*di.length/eta),n=Math.floor(Math.min(1,Em/q.cap)/.005+1e-9),G=DY.map(([,a])=>{const b=ch.map(h=>a[h]).sort((x,y)=>x-y),s=di.map(h=>a[h]).sort((x,y)=>y-x),r=new Float64Array(n+1);for(let i=1;i<=n;i++){const E=i*.005*q.cap;r[i]=cum(s,q.p,eta*E)-cum(b,q.p,E)}return r});o.push({k,ch,di,n,G,Em})}return o}
+function solve(q,T=tables(q)){let best=null;const lo=q.lo/100,hi=q.hi/100;
+  for(const t of T)for(let s=lo;s<hi-1e-9;s+=.05){const m=Math.min(t.n,Math.floor((hi-s)/.005+1e-6));for(let i=1;i<=m;i++){const w=i*.005,E=w*q.cap,dc=cost(s,w,q)*E;let f=0;for(const g of t.G){const x=g[i]-dc;if(x>0)f+=x}if(!best||f>best.sum+1e-6)best={sum:f,t,s,w,i,E,c:dc/E}}}
+  const o={q,T,best,on:T.length>0,n:DY.length};if(!best||best.sum<=0)return{...o,ok:false,year:0,days:0,perYear:0};
+  const dc=best.c*best.E,use=DY.filter((_,j)=>best.t.G[j][best.i]>dc),cnt=(L,n,dir)=>{const c=Array(24).fill(0);for(const [,a] of use)L.slice().sort((x,y)=>dir*(a[x]-a[y])).slice(0,n).forEach(h=>c[h]++);return L.slice().sort((x,y)=>c[y]-c[x]||x-y).slice(0,n).sort((x,y)=>x-y)};
+  const ch=cnt(best.t.ch,Math.ceil(best.E/q.p-1e-9),1),di=cnt(best.t.di,Math.ceil(best.E*q.eta/100/q.p-1e-9),-1);
+  return{...o,ok:true,year:best.sum/YR,days:use.length,perYear:use.length/YR,use,ch,di}}
+const win=r=>r.ok?`${f0(r.best.s*100)}→${f1((r.best.s+r.best.w)*100)}%`:'쓰지 않음';
+const span2=h=>{const o=[];for(const x of h){const l=o[o.length-1];l&&l[1]===x?l[1]=x+1:o.push([x,x+1])}return o.map(a=>`${a[0]}~${a[1]}시`).join(', ')};
+
+/* ---------- 그리기 ---------- */
+const ticks=(a,b,n)=>{const r=(b-a)||1,s=Math.pow(10,Math.floor(Math.log10(r/n))),k=[1,2,5,10].find(x=>r/(x*s)<=n)*s,o=[];for(let t=Math.ceil(a/k-1e-9)*k;t<=b+1e-9;t+=k)o.push(Math.abs(t)<1e-9?0:t);return o};
+function tipOn(el,fn){const tp=document.createElement('div');tp.className='tip';tp.hidden=true;el.append(tp);el.onpointermove=e=>{const b=el.getBoundingClientRect(),h=fn(e.clientX-b.left,e.clientY-b.top,e);if(!h){tp.hidden=true;return}tp.hidden=false;tp.innerHTML=h;const x=e.clientX-b.left,w=tp.offsetWidth;tp.style.left=Math.max(0,x+14+w>b.width?x-w-12:x+14)+'px';tp.style.top=Math.max(0,e.clientY-b.top-tp.offsetHeight-8)+'px'};el.onpointerleave=()=>tp.hidden=true}
+function plot(el,{xs,x0,x1,y0,y1,series,xf,yf,yl,xl,dots=[],vl=[],tip,nx}){const W=el.clientWidth,H=el.clientHeight;if(!W)return;const m={t:26,r:16,b:38,l:56},X=x=>m.l+(x-x0)/((x1-x0)||1)*(W-m.l-m.r),Y=y=>H-m.b-(y-y0)/((y1-y0)||1)*(H-m.t-m.b),id='c'+el.id;
+  let s=`<svg viewBox="0 0 ${W} ${H}"><defs><clipPath id="${id}"><rect x="${m.l}" y="${m.t-4}" width="${Math.max(0,W-m.l-m.r)}" height="${H-m.t-m.b+4}"/></clipPath></defs>`;
+  for(const t of ticks(y0,y1,H<240?3:5))s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="${t===0&&y0<0?'var(--ink)':'var(--line)'}"/><text x="${m.l-8}" y="${Y(t)+4}" text-anchor="end">${yf(t)}</text>`;
+  for(const t of ticks(x0,x1,nx||(W<420?4:6)))s+=`<text x="${X(t)}" y="${H-m.b+18}" text-anchor="middle">${xf(t)}</text>`;
+  s+=`<text x="2" y="13">${yl}</text><text x="${W-m.r}" y="${H-3}" text-anchor="end">${xl}</text><g clip-path="url(#${id})">`;
+  for(const v of vl)s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--mand)" stroke-width="2" stroke-dasharray="4 4"/>`;
+  for(const q of series)s+=`<path d="M${xs.map((x,i)=>q.y[i]==null?null:X(x).toFixed(1)+' '+Y(q.y[i]).toFixed(1)).filter(Boolean).join('L')}" fill="none" stroke="${q.c}" stroke-width="${q.w||3}" stroke-dasharray="${q.d||''}" stroke-linejoin="round"/>`;
+  s+='</g>';for(const d of dots)s+=`<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${d.r||6}" fill="${d.c}" stroke="var(--bg)" stroke-width="2"/>`;
+  el.innerHTML=s+'</svg>';if(tip)tipOn(el,px=>{if(px<m.l||px>W-m.r)return'';const v=x0+(px-m.l)/(W-m.l-m.r)*(x1-x0);let k=0;xs.forEach((x,i)=>{if(Math.abs(x-v)<Math.abs(xs[k]-v))k=i});return tip(k)})}
+function dayFig(el,r){const W=el.clientWidth,H=el.clientHeight;if(!W)return;const l=46,rt=18,t=30,b=78,cw=(W-l-rt)/24,X=h=>l+cw*h,Y=s=>H-b-s*(H-t-b),src=r.ok?r.use:DY,p=Array.from({length:24},(_,h)=>src.length?src.reduce((s,[,a])=>s+a[h],0)/src.length:0),mn=Math.min(...p),mx=Math.max(...p);
+  let s=`<svg viewBox="0 0 ${W} ${H}">`;for(const y of [0,.25,.5,.75,1])s+=`<line x1="${l}" x2="${W-rt}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${l-7}" y="${Y(y)+4}" text-anchor="end">${y*100}%</text>`;
+  if(r.ok){const q=r.q,lo=r.best.s,w=r.best.w;s+=`<rect x="${l}" width="${W-l-rt}" y="${Y(lo+w)}" height="${Y(lo)-Y(lo+w)}" fill="var(--pan)"/>`;
+    for(const h of r.ch)s+=`<rect x="${X(h)}" y="${t}" width="${cw}" height="${H-t-b}" fill="var(--mandbg)"/>`;for(const h of r.di)s+=`<rect x="${X(h)}" y="${t}" width="${cw}" height="${H-t-b}" fill="var(--seabg)"/>`;
+    let v=lo,pts=[[0,v]];const step=(H,tot,per)=>{let left=tot;for(const h of H){const e=Math.min(per,Math.abs(left));pts.push([h,v]);v+=Math.sign(left)*e;left-=Math.sign(left)*e;pts.push([h+1,v])}};step(r.ch,w,q.p/q.cap);step(r.di,-w,q.p/q.cap/(q.eta/100));pts.push([24,lo]);
+    s+=`<path d="M${pts.map(a=>X(a[0]).toFixed(1)+' '+Y(a[1]).toFixed(1)).join('L')}L${X(24)} ${Y(0)}L${l} ${Y(0)}Z" fill="var(--sea)" opacity=".16"/><path d="M${pts.map(a=>X(a[0]).toFixed(1)+' '+Y(a[1]).toFixed(1)).join('L')}" fill="none" stroke="var(--ink)" stroke-width="3.5" stroke-linejoin="round"/>`;
+    const mid=L=>X((L[0]+L[L.length-1]+1)/2);s+=`<text class="k" x="${mid(r.ch)}" y="${t-10}" text-anchor="middle" style="fill:var(--mand)">충전</text><text class="k" x="${mid(r.di)}" y="${t-10}" text-anchor="middle" style="fill:var(--sea)">방전</text><text class="k" x="${l+8}" y="${Y(lo)-8}">${f0(lo*100)}%</text><text class="k" x="${(X(r.ch[r.ch.length-1]+1)+X(r.di[0]))/2}" y="${Y(lo+w)-8}" text-anchor="middle">${f1((lo+w)*100)}%</text>`}
+  const py=H-b+30;for(let h=0;h<24;h++){const k=(p[h]-mn)/((mx-mn)||1);s+=`<rect x="${X(h)+.5}" y="${py}" width="${cw-1}" height="20" fill="color-mix(in oklab,var(--mand) ${Math.round((1-k)*85)}%,var(--pan))"/>`}
+  for(let h=0;h<=24;h+=W<480?6:3)s+=`<text x="${X(h)}" y="${H-b+19}" text-anchor="middle">${h}시</text>`;s+=`<text x="${l}" y="${H-10}">가격 띠: 진할수록 싼 시간 (${f0(mn)}~${f0(mx)}원)</text>`;el.innerHTML=s+'</svg>';
+  tipOn(el,px=>{const h=Math.floor((px-l)/cw);return h<0||h>23?'':`${h}~${h+1}시<br>평균 가격 ${f1(p[h])}원/kWh${r.ok?(r.ch.includes(h)?'<br>충전':r.di.includes(h)?'<br>방전':'<br>대기'):''}`})}
+function mapFig(el,r){const W=el.clientWidth,H=el.clientHeight;if(!W)return;const q=r.q,l=52,t=6,b=44,st=[10,20,30,40,50,60,70,80,90],en=[100,90,80,70,60,50,40,30,20],cw=(W-l-4)/st.length,ch=(H-t-b)/en.length,cell=[];
+  for(const e of en)for(const s of st){if(e<=s)continue;const w=(e-s)/100,i=Math.round(w/.005),E=w*q.cap,c=cost(s/100,w,q);let y=null;for(const T of r.T)if(i<=T.n){let f=0;for(const g of T.G){const x=g[i]-c*E;if(x>0)f+=x}y=Math.max(y??0,f)}cell.push({s,e,c,y:y===null?null:y/YR})}
+  const key=mapm,v=cell.map(c=>c[key==='year'?'y':'c']).filter(x=>x!==null),mx=Math.max(...v,1);let o=`<svg viewBox="0 0 ${W} ${H}">`;
+  for(const c of cell){const x=l+st.indexOf(c.s)*cw,y=t+en.indexOf(c.e)*ch,z=key==='year'?c.y:c.c,k=z===null?0:key==='year'?z/mx:Math.min(1,Math.sqrt(z/mx)),bad=c.s<q.lo-1e-6||c.e>q.hi+1e-6,col=key==='year'?'var(--sea)':'var(--mand)';c.x=x;c.yy=y;
+    o+=`<rect x="${x+1}" y="${y+1}" width="${cw-2}" height="${ch-2}" rx="3" fill="${z===null?'var(--pan)':`color-mix(in oklab,${col} ${Math.round(8+k*84)}%,var(--bg))`}" opacity="${bad?.38:1}"/>`;if(cw>38)o+=`<text x="${x+cw/2}" y="${y+ch/2+4.5}" text-anchor="middle" style="font-size:12.5px;fill:${z!==null&&k>.5&&!bad?'var(--bg)':'var(--ink)'}" opacity="${bad?.6:1}">${z===null?'–':key==='year'&&z>=1e4?f1(z/1e4)+'만':f0(z)}</text>`}
+  const ok=cell.filter(c=>c.y!==null&&c.s>=q.lo-1e-6&&c.e<=q.hi+1e-6),top=ok.length?ok.reduce((a,c)=>c.y>a.y?c:a):null;if(top&&top.y>0)o+=`<rect x="${top.x+1}" y="${top.yy+1}" width="${cw-2}" height="${ch-2}" rx="3" fill="none" stroke="var(--mand)" stroke-width="3"/>`;
+  st.forEach((s,i)=>o+=`<text x="${l+cw*(i+.5)}" y="${H-b+17}" text-anchor="middle">${s}%</text>`);en.forEach((e,i)=>o+=`<text x="${l-7}" y="${t+ch*(i+.5)+4}" text-anchor="end">${e}%</text>`);o+=`<text x="${W-4}" y="${H-5}" text-anchor="end">시작 SoC</text><text x="2" y="${H-5}">세로: 끝 SoC</text>`;el.innerHTML=o+'</svg>';
+  tipOn(el,(px,py)=>{const c=cell.find(c=>px>=c.x&&px<c.x+cw&&py>=c.yy&&py<c.yy+ch);return c?`SoC ${c.s}→${c.e}%<br>열화 비용 ${f1(c.c)}원/kWh<br>${c.y===null?'충전기로 다 채울 수 없음':'연 이익 '+f0(c.y)+'원'}${c.s<q.lo?'<br>출발 최소 SoC보다 아래':''}${c.e>q.hi?'<br>충전 상한보다 위':''}`:''});
+  $('map-read').innerHTML=key==='year'?(top&&top.y>0?`테두리 친 <b>${top.s}→${top.e}%</b>가 10% 단위에서 이익이 가장 큰 창입니다. 같은 폭이라도 오른쪽(높은 SoC)으로 갈수록 이익이 줄어듭니다. 흐린 칸은 SoC 범위 밖, –는 충전기로 다 채우지 못하는 창입니다.`:'이익이 나는 창이 없습니다.'):'숫자가 작을수록 덜 닳습니다. 폭이 좁고(대각선 가까이) SoC가 낮을수록(왼쪽) 쌉니다.'}
+function widthFig(el,r){if(!r.T.length){el.innerHTML='';$('w-read').textContent='';return}const q=r.q,s=r.ok?r.best.s:q.lo/100,m=Math.max(...r.T.map(t=>Math.min(t.n,Math.floor((q.hi/100-s)/.005+1e-6)))),xs=[],sel_=[],all=[],n=DY.length||1;
+  for(let i=0;i<=m;i++){const w=i*.005,d=cost(s,w,q)*w*q.cap;let a=0,b=-Infinity;for(const t of r.T)if(i<=t.n){let f=0,g=0;for(const x of t.G){const z=x[i]-d;g+=z;if(z>0)f+=z}if(f>a)a=f;if(g>b)b=g}xs.push(w*100);sel_.push(a/YR);all.push(b/YR)}
+  let k=0,be=0;all.forEach((x,i)=>{if(x>all[k])k=i;if(i&&x>0)be=i});const top=Math.max(...sel_,100);plot(el,{xs,x0:0,x1:Math.max(10,xs[xs.length-1]),y0:-top*.55,y1:top*1.15,series:[{y:all,c:'var(--mut)',w:2.5,d:'6 5'},{y:sel_,c:'var(--sea)',w:3.5}],dots:[r.ok?{x:r.best.w*100,y:r.year,c:'var(--mand)',r:7}:null,k?{x:xs[k],y:all[k],c:'var(--mut)',r:5}:null].filter(Boolean),xf:t=>t+'%',yf:f0,yl:'1년에 남는 돈 (원/대)',xl:'하루에 충전했다가 다시 내보내는 양 (배터리의 %)',tip:i=>`하루 ${f1(xs[i])}% 사용<br>이익 나는 날만: ${f0(sel_[i])}원<br>매번: ${f0(all[i])}원`});
+  $('w-read').innerHTML=r.ok?`예를 들어 ${pct(r.best.w)}는 ${win(r)}로 충전했다가 다시 ${f0(r.best.s*100)}%까지 내보내는 것입니다. 적게 쓰면 팔 전기가 적고, 많이 쓰면 배터리가 더 빨리 닳아 남는 돈이 줄어듭니다.<br><b>파란 선</b>은 이익 나는 날만 할 때로 <b>${pct(r.best.w)}</b>에서 가장 많이 남습니다. <b>회색 점선</b>은 대상일마다 빠짐없이 할 때로, ${k?`${f1(xs[k])}%가 가장 좋고 ${f1(xs[be])}%를 넘으면 손해입니다.`:'얼마를 쓰든 손해입니다.'}`:'이익이 나는 폭이 없습니다.';}
+function aging(r){const q=r.q,F=FIT[q.cell],s=r.ok?r.best.s:q.lo/100,w=r.ok?r.best.w:.2,d=dep(w,q),p=fP(s,w),t=fT(q.tmp),c=fC(q.p/q.cap);
+  $('eq').innerHTML=[[f1(d)+'원','깊이 '+pct(w)+'로 쓸 때',''],['× '+p.toFixed(2),`위치 ${f0(s*100)}~${f1((s+w)*100)}%`,''],['× '+t.toFixed(2),`온도 ${f1(q.tmp)}℃`,''],['× '+c.toFixed(2),`속도 ${(q.p/q.cap).toFixed(2)}C`,''],['= '+f1(d*p*t*c)+'원','1 kWh당 열화 비용','r']].map(a=>`<div class="${a[2]}"><b>${a[0]}</b><span>${a[1]}</span></div>`).join('');
+  $('eq-t').textContent=`하루 ${f1(w*q.cap)} kWh를 쓰면 ${f0(d*p*t*c*w*q.cap)}원어치가 닳습니다.${r.ok?` 추천대로 1년에 약 ${f0(r.perYear)}일 쓰면 용량이 1년에 약 ${(F.A*Math.pow(w,F.B)*p*t*c*r.perYear*100).toFixed(3)}%p 더 줄어듭니다.`:''}`;
+  const xs=[];for(let i=2;i<=100;i++)xs.push(i);const Q={...q};plot($('g-dod'),{xs,x0:0,x1:100,y0:0,y1:dep(1,Q)*1.1,series:[{y:xs.map(x=>dep(x/100,Q)),c:'var(--sea)'}],dots:dod[q.cell].filter(a=>a[1]>0).map(a=>({x:a[0],y:packW(q)*a[1]*1e-5/.2/(a[0]/100),c:'var(--ink)',r:5})),vl:[w*100],xf:x=>x+'%',yf:f0,yl:'원/kWh',xl:'방전 깊이',tip:i=>`깊이 ${xs[i]}%<br>${f1(dep(xs[i]/100,Q))}원/kWh`});
+  $('dod-read').innerHTML=`점은 시험에서 나온 값, 주황 점선은 지금 폭입니다. 깊이가 2배가 되면 한 번에 닳는 양은 ${f1(Math.pow(2,F.B))}배가 됩니다. ${q.cell==='small'?'<a href="https://doi.org/10.1149/1945-7111/abae37">Sandia</a>, <a href="https://arxiv.org/abs/2307.08382">ISU</a>':'40%보다 얕은 쪽은 시험이 없어 곡선을 늘린 값입니다. <a href="https://doi.org/10.3390/wevj17050244">Hosen 2026</a> 그림에서 읽음'}`;$('x2').textContent=f1(Math.pow(2,F.B));$('cell-t').textContent=CELL[q.cell][1];$('dod').innerHTML=dod[q.cell].map((a,i)=>`<tr data-i="${i}"><td>${a[0]}</td><td><input type="number" step="any" value="${a[1]}" aria-label="깊이 ${a[0]}%에서 줄어든 용량"></td></tr>`).join('');
+  const el=$('g-pos'),W=el.clientWidth,H=el.clientHeight,l=8,b=26,cw=(W-l*2)/10,mx=2.6;if(W){let o=`<svg viewBox="0 0 ${W} ${H}">`;FP.forEach((v,i)=>{const h=Math.min(1,v/mx)*(H-b-30),end=i===0||i===9,inw=(i+1)/10>s+1e-9&&i/10<s+w-1e-9;o+=`<rect x="${l+cw*i+3}" y="${H-b-h}" width="${cw-6}" height="${h}" rx="3" fill="${end?'var(--line)':inw?'var(--mand)':'var(--sea)'}"/><text x="${l+cw*(i+.5)}" y="${H-b-h-6}" text-anchor="middle" style="fill:var(--ink)">${end?'피함':v.toFixed(1)}</text>${W>380||i%2===0?`<text x="${l+cw*(i+.5)}" y="${H-8}" text-anchor="middle">${i*10}~</text>`:''}`});el.innerHTML=o+'</svg>';tipOn(el,px=>{const i=Math.floor((px-l)/cw);return i<0||i>9?'':`SoC ${i*10}~${i*10+10}%<br>평균의 ${f1(FP[i])}배${i===0?'<br>실리콘이 든 셀 시험값. 다른 셀은 이만큼 나쁘지 않음':''}`})}
+  const xt=[];for(let i=0;i<=40;i++)xt.push(i);plot($('g-tmp'),{xs:xt,x0:0,x1:40,y0:0,y1:3.6,series:[{y:xt.map(fT),c:'var(--sea)'}],dots:TT.map(a=>({x:a[0],y:a[1],c:'var(--ink)',r:5})),vl:[q.tmp],xf:x=>x+'℃',yf:f1,yl:'배수',xl:'배터리 온도',tip:i=>`${xt[i]}℃<br>${fT(xt[i]).toFixed(2)}배`});
+  const xc=[];for(let i=0;i<=20;i++)xc.push(i/20);plot($('g-crt'),{xs:xc,x0:0,x1:1,y0:0,y1:1.8,series:[{y:xc.map(fC),c:'var(--sea)'}],vl:[q.p/q.cap],xf:x=>f1(x)+'C',yf:f1,yl:'배수',xl:'속도 (1C = 1시간에 완충)',tip:i=>`${xc[i]}C<br>${fC(xc[i]).toFixed(2)}배`});
+  $('o-usd').textContent=f1(q.usd);$('o-pack').textContent=f0(packW(q))}
+function limits(r,A){const g=k=>[0,1,2].map(i=>num($(k+i).value)),c=g('cap'),L=g('lf'),y=[c[0]/L[2],c[1]/L[1],c[2]/L[0]].map(x=>x*1e4);y.forEach((x,i)=>$('y'+i).textContent=f0(x));$('o-lo').textContent=f0(r.q.lo);
+  $('payb').innerHTML=r.ok?`${esc(cars[sel].n)}의 추천 조건 이익은 1년에 ${f0(r.year)}원인데, 충전기 추가비용은 1년에 ${f0(y[1])}원입니다. <b>전기 가격차만으로는 ${f0(c[1]*1e4/r.year)}년이 걸려 사실상 회수되지 않습니다.</b> 가장 싼 경우에도 ${f0(c[0]*1e4/r.year)}년입니다.`:'이익이 나지 않아 회수할 수 없습니다.';
+  $('lim').innerHTML=A.map((a,i)=>`<tr><td>${esc(cars[i].n)}</td><td>${f0(Math.max(0,a.q.hi-a.q.lo))}%</td><td>${a.T.length?f1(Math.min(100,Math.max(...a.T.map(t=>t.Em))/a.q.cap*100))+'%':'0%'}</td><td><b>${a.ok?pct(a.best.w):'0%'}</b></td></tr>`).join('')}
+function heat(el){const ms=[],A={},hol=$('hol').value,ty=$('dtype').value;for(const [d,a] of smp){const [y,m,k]=d.split('-').map(Number),w=new Date(y,m-1,k).getDay(),off=w===0||w===6||hol.includes(d);if(ty==='off'&&!off||ty==='work'&&off)continue;if(!A[m]){A[m]={n:0,v:Array(24).fill(0)};ms.push(m)}A[m].n++;a.forEach((x,h)=>A[m].v[h]+=x)}ms.sort((a,b)=>a-b);const W=el.clientWidth,H=el.clientHeight;if(!W||!ms.length)return;const l=40,b=26,cw=(W-l)/24,ch=(H-b)/ms.length,al=ms.flatMap(m=>A[m].v.map(x=>x/A[m].n)),mn=Math.min(...al),mx=Math.max(...al);let s=`<svg viewBox="0 0 ${W} ${H}">`;
+  ms.forEach((m,r)=>{s+=`<text x="${l-8}" y="${ch*(r+.5)+4}" text-anchor="end">${m}월</text>`;A[m].v.forEach((x,h)=>s+=`<rect x="${l+cw*h+.5}" y="${ch*r+.5}" width="${cw-1}" height="${ch-1}" fill="color-mix(in oklab,var(--mand) ${Math.round((1-(x/A[m].n-mn)/((mx-mn)||1))*100)}%,var(--pan))"/>`)});for(let h=0;h<24;h+=W<480?6:3)s+=`<text x="${l+cw*h}" y="${H-7}">${h}시</text>`;el.innerHTML=s+'</svg>';
+  $('heat-t').textContent=`진할수록 싼 시간입니다. 평균 ${f0(mn)}~${f0(mx)}원/kWh. 자료가 있는 달만 나옵니다.`;tipOn(el,(x,y)=>{const h=Math.floor((x-l)/cw),m=ms[Math.floor(y/ch)];return h<0||h>23||!m?'':`${m}월 ${h}~${h+1}시<br>평균 ${f1(A[m].v[h]/A[m].n)}원 (${A[m].n}일)`})}
+function genFig(el){const J=DY.filter(([d])=>gen&&gen.has(d));$('sur-t').textContent=`낮 잉여 시간은 ${J.length?'재생에너지 발전량이 하루 최고의 절반을 넘는 시간으로 자동으로 정합니다':'발전량 자료와 겹치는 날이 없어 기본값을 씁니다'}: 지금은 ${span2(SUR)}.`;if(!J.length){el.innerHTML='';$('gen-t').textContent='계산할 날과 겹치는 발전량 자료가 없습니다.';return}
+  const K=Object.keys(gen.get(J[0][0])),g=K.map(k=>Array.from({length:24},(_,h)=>J.reduce((s,[d])=>s+((gen.get(d)[k]||[])[h]||0),0)/J.length)),W=el.clientWidth,H=el.clientHeight;if(!W)return;const l=44,b=26,cw=(W-l)/24,tot=g[0].map((_,h)=>g.reduce((s,a)=>s+a[h],0)),mx=Math.max(...tot);let s=`<svg viewBox="0 0 ${W} ${H}"><text x="0" y="12">MWh</text>`;
+  for(const t of ticks(0,mx,4))s+=`<line x1="${l}" x2="${W}" y1="${H-b-t/mx*(H-b-24)}" y2="${H-b-t/mx*(H-b-24)}" stroke="var(--line)"/><text x="${l-6}" y="${H-b-t/mx*(H-b-24)+4}" text-anchor="end">${f0(t)}</text>`;
+  tot.forEach((x,h)=>{const z=x/mx*(H-b-24);s+=`<rect x="${l+cw*h+1}" y="${H-b-z}" width="${cw-2}" height="${z}" rx="2" fill="${SUR.includes(h)?'var(--mand)':'var(--line)'}"/>`});for(let h=0;h<24;h+=W<480?6:3)s+=`<text x="${l+cw*h}" y="${H-7}">${h}시</text>`;el.innerHTML=s+'</svg>';$('gen-t').textContent=`제주 ${K.join('·')} 합계, ${J.length}일 평균. 주황 막대가 충전할 수 있는 낮 잉여 시간입니다.`;tipOn(el,x=>{const h=Math.floor((x-l)/cw);return h<0||h>23?'':`${h}~${h+1}시<br>`+K.map((k,i)=>`${esc(k)} ${f1(g[i][h])} MWh`).join('<br>')})}
+
+/* ---------- 화면 ---------- */
+const FLD=[['n','차량'],['cap','배터리 kWh'],['p','충전기 kW'],['s','연결 시작'],['e','연결 종료'],['lo','최소 SoC %'],['hi','최대 SoC %'],['q','대수']];
+function build(){$('carpick').innerHTML=cars.map((c,i)=>`<button data-i="${i}" aria-pressed="${i===sel}">${esc(c.n)}</button>`).join('');
+  $('cars').innerHTML=`<thead><tr>${FLD.map(f=>`<th>${f[1]}</th>`).join('')}<th></th></tr></thead><tbody>`+cars.map((c,i)=>`<tr data-i="${i}">${FLD.map(f=>`<td><input type="${f[0]==='n'?'text':'number'}" step="any" data-f="${f[0]}" value="${esc(c[f[0]])}" ${f[0]==='lo'?`placeholder="${DEF.lo}"`:f[0]==='hi'?`placeholder="${$('hi').value}"`:''} aria-label="${esc(c.n)} ${f[1]}"></td>`).join('')}<td><button class="btn" data-del>삭제</button></td></tr>`).join('')+'</tbody>';
+  $('months').innerHTML=Array.from({length:12},(_,i)=>`<button data-m="${i+1}" aria-pressed="${months.has(i+1)}">${i+1}월</button>`).join('')}
+$('sliders').innerHTML=SL.map(s=>`<label class="sl"><span>${s[1]}<b id="v-${s[0]}"></b></span><input type="range" id="r-${s[0]}" min="${s[3]}" max="${s[4]}" step="${s[5]}"></label>`).join('');
+$('quick').innerHTML=QK.map((q,i)=>`<button class="btn" data-q="${i}">${q[0]}</button>`).join('')+'<button class="btn" data-q="r"><b>처음 값</b></button>';
+function draw(){setup();const b=base(cars[sel]),q={...b,...X},A=cars.map(c=>solve(base(c))),r0=A[sel];R=Object.keys(X).length?solve(q):r0;const r=R,c=cars[sel];
+  $('cell1').value=$('cell2').value=q.cell;SL.forEach(s=>{$('r-'+s[0]).value=q[s[0]];$('v-'+s[0]).textContent=f1(q[s[0]])+' '+s[2]});[...$('carpick').children].forEach((e,i)=>e.setAttribute('aria-pressed',i===sel));
+  $('ans').innerHTML=r.ok?`${esc(c.n)}는 SoC <b>${f0(r.best.s*100)}%에서 ${f1((r.best.s+r.best.w)*100)}%까지만</b>, 1년에 <b>${f0(r.perYear)}일</b>만 쓸 때 가장 이익입니다.`:`${esc(c.n)}는 <b>V2G를 하지 않는 편이 낫습니다.</b>`;
+  $('sub').textContent=r.ok?`1대당 연 이익 ${f0(r.year)}원 (충전기 값 제외). ${f1(YR)}년치 대상일 ${r.n}일 가운데 이익이 나는 ${r.days}일만 고른 결과입니다.`:'';
+  $('warn').innerHTML=r.ok?'':`<div class="warn">${!DY.length?'고른 달과 요일에 맞는 SMP 자료가 없습니다. 자료 넣기 탭에서 바꿔 주세요.':!r.on?`낮 잉여 시간(${span2(SUR)})이나 그 뒤 저녁에 충전기에 꽂혀 있지 않아 옮길 수 있는 전기가 없습니다.`:'어떤 구간을 써도 열화 비용이 가격차보다 큽니다.'}</div>`;
+  $('facts').innerHTML=r.ok?[['충전',span2(r.ch)],['방전',span2(r.di)],['하루 전력량',f1(r.best.E)+' kWh'],['열화 비용',f1(r.best.c)+'원/kWh'],['운영할 날의 기준','차익 '+f0(r.best.c)+'원 이상']].map(a=>`<div><dt>${a[0]}</dt><dd>${a[1]}</dd></div>`).join(''):'';
+  $('day-read').innerHTML=r.ok?`<b>읽는 법.</b> 선은 배터리 잔량입니다. 싼 낮에 올라갔다가 비싼 저녁에 내려옵니다. 시간은 자주 뽑힌 시간대이고, 전날 나오는 가격을 보고 <b>저녁 판매가 × ${f0(q.eta)}% − 낮 구매가가 ${f0(r.best.c)}원/kWh보다 큰 날</b>에만 운영합니다.`:'';
+  const row=(t,a,z)=>`<tr><td>${t}</td><td>${a}</td><td><b>${z}</b></td></tr>`,df=r0.year?Math.round((r.year/r0.year-1)*100):0;$('cmp').innerHTML=row('SoC 창',win(r0),win(r))+row('운영일 (년)',f0(r0.perYear)+'일',f0(r.perYear)+'일')+row('열화 비용',r0.ok?f1(r0.best.c)+'원':'–',r.ok?f1(r.best.c)+'원':'–')+row('연 이익',f0(r0.year)+'원',f0(r.year)+'원'+(df?` (${df>0?'+':''}${df}%)`:''));
+  $('carres').innerHTML='<thead><tr><th>차량</th><th>SoC 창</th><th>운영일<br>(년)</th><th>열화 비용<br>(원/kWh)</th><th>연 이익<br>(원/대)</th></tr></thead><tbody>'+A.map((a,i)=>`<tr><td>${esc(cars[i].n)}</td><td><b>${win(a)}</b></td><td>${a.ok?f0(a.perYear):'0'}</td><td>${a.ok?f1(a.best.c):'–'}</td><td>${f0(a.year)}</td></tr>`).join('')+'</tbody>';
+  if(tab==='plan'){dayFig($('g-day'),r);widthFig($('g-w'),r);mapFig($('g-map'),r)}if(tab==='aging')aging(r);if(tab==='limits')limits(r,A);if(tab==='data'){heat($('g-h'));genFig($('g-g'))}}
+let raf=0;const soon=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)};
+function go(t,push){if(!$(t)||!['plan','aging','limits','data'].includes(t))t='plan';tab=t;for(const b of document.querySelectorAll('nav button')){const on=b.dataset.t===t;b.setAttribute('aria-selected',on);$(b.dataset.t).hidden=!on}if(push)try{history.replaceState(null,'','#'+t)}catch{}draw()}
+document.querySelector('nav').onclick=e=>{const t=e.target.dataset.t;if(t)go(t,true)};
+$('carpick').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){sel=+i;X={};draw()}};
+$('sliders').oninput=e=>{X[e.target.id.slice(2)]=+e.target.value;soon()};
+$('quick').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;X=b.dataset.q==='r'?{}:{...X,...QK[+b.dataset.q][1]};draw()};
+$('mapmode').onclick=e=>{const m=e.target.dataset.m;if(!m)return;mapm=m;for(const b of $('mapmode').children)b.setAttribute('aria-pressed',b===e.target);mapFig($('g-map'),R)};
+$('months').onclick=e=>{const m=+e.target.dataset.m;if(!m)return;months.has(m)?months.delete(m):months.add(m);e.target.setAttribute('aria-pressed',months.has(m));draw()};
+for(const i of ['fx','hi','cap0','cap1','cap2','lf0','lf1','lf2','dtype','rule','hol'])$(i).addEventListener('input',soon);
+$('dod').onchange=e=>{dod[R.q.cell][+e.target.closest('tr').dataset.i][1]=num(e.target.value)||0;draw()};
+for(const i of ['cell1','cell2']){$(i).innerHTML=Object.entries(CELL).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');$(i).onchange=e=>{X.cell=e.target.value;draw()}}
+$('cars').oninput=e=>{const f=e.target.dataset.f,i=+e.target.closest('tr').dataset.i;cars[i][f]=f==='n'?e.target.value:e.target.value===''&&/^(lo|hi)$/.test(f)?'':num(e.target.value)||0;if(f==='n')$('carpick').children[i].textContent=e.target.value;soon()};
+$('cars').onclick=e=>{if(e.target.dataset.del===undefined||cars.length<2)return;cars.splice(+e.target.closest('tr').dataset.i,1);sel=Math.min(sel,cars.length-1);build();draw()};
+$('add').onclick=()=>{cars.push({n:'새 차량',cap:99.8,p:7,s:0,e:24,lo:'',hi:'',q:1});build();draw()};
+const copy=async(t,m)=>{try{await navigator.clipboard.writeText(t);$('msg').textContent=m}catch{$('msg').textContent='복사가 막혀 있습니다. 표를 직접 선택해 복사해 주세요.'}};
+$('cp-form').onclick=()=>copy('이름,배터리용량(kWh),충전기출력(kW),연결시작(시),연결종료(시),최소SoC(%),최대SoC(%),대수\n'+cars.map(c=>[c.n.replace(/,/g,' '),c.cap,c.p,c.s,c.e,c.lo,c.hi,c.q].join(',')).join('\n'),'양식을 복사했습니다.');
+$('cp-res').onclick=()=>copy(['차량','SoC 창','충전','방전','운영일(년)','열화 비용(원/kWh)','연 이익(원/대)'].join('\t')+'\n'+cars.map(c=>{const a=solve(base(c));return[c.n,win(a),a.ok?span2(a.ch):'',a.ok?span2(a.di):'',Math.round(a.perYear),a.ok?f1(a.best.c):'',Math.round(a.year)].join('\t')}).join('\n'),'결과를 복사했습니다.');
+const span=M=>{const k=[...M.keys()].sort();return`${M.size}일 (${k[0]} ~ ${k[k.length-1]})`},status=(k,t,err)=>{const e=$('st-'+k);e.textContent=t;e.className='st'+(err?' err':'')};
+function init(){status('car','예시 4종. A 담당 파일로 바꿔 주세요.');status('smp','제주 하루전 SMP '+span(smp));status('gen',gen?'제주 태양광·풍력 '+span(gen):'없음');status('asm','B 가정표 (2026-12-14)')}
+async function take(k,f){if(!f)return;status(k,'읽는 중: '+f.name);try{await new Promise(r=>setTimeout(r,20));const x=read[k](decode(await f.arrayBuffer()));status(k,f.name+': '+(k==='asm'?'':k==='car'?cars.length+'종':span(k==='smp'?smp:gen))+x);if(k==='smp'){const has=new Set([...smp.keys()].map(d=>+d.slice(5,7)));if(![...months].some(m=>has.has(m)))months=has}build();draw()}catch(e){status(k,f.name+': '+e.message,true)}}
+for(const el of document.querySelectorAll('.drop')){const k=el.dataset.k;el.querySelector('input').onchange=e=>{take(k,e.target.files[0]);e.target.value=''};el.ondragover=e=>{e.preventDefault();el.classList.add('over')};el.ondragleave=()=>el.classList.remove('over');el.ondrop=e=>{e.preventDefault();el.classList.remove('over');take(k,e.dataTransfer.files[0])}}
+const IN=['fx','hi','cap0','cap1','cap2','lf0','lf1','lf2','dtype','rule'],V0=IN.map(i=>$(i).value);
+$('reset').onclick=()=>{IN.forEach((i,k)=>$(i).value=V0[k]);$('hol').value=HOL;smp=new Map(Object.entries(D0));gen=genMap();cars=CARS0();dod=structuredClone(DOD0);sel=0;X={};DEF={...DEF0};months=new Set([3,4,5,9,10]);build();init();draw();$('msg').textContent='처음 값으로 돌렸습니다.'};
+$('hol').value=HOL;build();init();go(location.hash.slice(1));addEventListener('hashchange',()=>go(location.hash.slice(1)));
+let W0=0;const ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(w!==W0){W0=w;soon()}});ro.observe(document.body);
+}
+</script></body></html>

@@ -7,7 +7,7 @@ bad = [(s.title, c.coordinate, wb[s.title][c.coordinate].value) for s in wf for 
 print("수식 오류:", bad); assert not bad
 with open(R / "tool/예시자료/4_비용가정.csv", "w", encoding="utf-8-sig", newline="") as f:
     o = csv.writer(f)
-    for r in wb["가정표"].iter_rows(min_row=4, max_col=7, values_only=True):
+    for r in wb["가정표"].iter_rows(min_row=4, max_col=8, values_only=True):
         if r[0]: o.writerow([("" if v is None else round(v, 8) if isinstance(v, float) else str(v).replace("\n", " ")) for v in r])
 q = str(P) + ".tmp"
 with zipfile.ZipFile(P) as a, zipfile.ZipFile(q, "w", zipfile.ZIP_DEFLATED) as b:
@@ -17,4 +17,8 @@ with zipfile.ZipFile(P) as a, zipfile.ZipFile(q, "w", zipfile.ZIP_DEFLATED) as b
         if i.filename == "xl/workbook.xml": d = re.sub(rb"<mc:AlternateContent.*?</mc:AlternateContent>", b"", d, flags=re.S)
         b.writestr(i.filename, d)
 os.replace(q, P)
-w = openpyxl.load_workbook(P, data_only=True); print([w["가정표"][c].value for c in ("B12", "C12", "D12")], [[c.value for c in r[:4]] for r in w["열화 모델"].iter_rows(min_row=50, max_row=52)], [c.value for c in w["열화 모델"][32][:6]], [w["열화 모델"][c].value for c in ("B12", "B13", "B14")])
+w = openpyxl.load_workbook(P, data_only=True); g, k, m = w["가정표"], w["계산 과정"], w["열화 모델"]
+print("c_deg 저·기준·고", [round(g[c].value, 2) for c in ("B12", "C12", "D12")], "계산 과정", round(k["C19"].value, 2)); assert abs(k["C19"].value - g["C12"].value) < 1e-6
+for r in k.iter_rows(min_row=6, max_row=19, max_col=3, values_only=True): print(r)
+for r in k.iter_rows(min_row=36, max_row=43, max_col=8, values_only=True): print(r)
+print([m[f"C{i}"].value for i in range(6, 10)], m["B12"].value, m["B13"].value)

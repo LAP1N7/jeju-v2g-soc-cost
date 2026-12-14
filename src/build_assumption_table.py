@@ -44,45 +44,53 @@ def sheet(ws, title, note, heads, widths, start=4):
 
 wb = Workbook(); ws = wb.active; ws.title = "가정표"
 sheet(ws, "V2G 비용 가정표 (B 담당, 2026-12-14)",
-      "파란 글씨는 직접 넣은 값, 검은 글씨는 수식. 노란 칸은 결과를 크게 좌우하는 값. 저·고는 숫자의 크기 순서다. "
-      "메모의 [원문 확인]은 출처 페이지나 문서에서 값을 직접 봤다는 뜻, [요약 확인]은 초록·검색 요약만 본 것, [임시]는 근거가 약해 교체가 필요한 값.",
-      ["항목", "저", "기준", "고", "단위", "출처 URL", "메모"], [27, 12, 12, 12, 11, 52, 78])
+      "저·기준·고 읽는 법: 기준 = 계산에 실제로 쓰는 값. 저·고 = 믿을 만한 자료나 조건을 바꿨을 때 나올 수 있는 작은 값과 큰 값. 좋고 나쁨이 아니라 숫자의 크기 순서다(효율은 고가 유리하고, 비용은 저가 유리하다). "
+      "파란 글씨 = 직접 넣은 값, 검은 글씨 = 수식, 노란 칸 = 결과를 크게 좌우하는 값. 열화 비용의 단계별 계산은 '계산 과정' 시트에 있다.",
+      ["항목", "저", "기준", "고", "단위", "출처 URL", "어떻게 정했나 (저 / 기준 / 고)", "메모"], [27, 12, 12, 12, 11, 56, 62, 56])
 SRC_BNEF = "https://about.bnef.com/insights/clean-transport/battery-pack-prices-rise-5-to-117-per-kilowatt-hour-as-storage-demand-and-policy-changes-push-up-costs-bloombergnef/"
 KIT, SNL = "https://doi.org/10.35097/1969", "https://doi.org/10.1149/1945-7111/abae37"
 rows = [
     ("배터리 용량 C_bat", 76.1, 99.8, 110.3, "kWh",
-     "https://www.kia.com/kr/vehicles/ev9/specification\nhttps://www.hyundaimotorgroup.com/en/amp/CONT0000000000167118",
-     "[원문 확인] 저 = EV9 스탠다드, 기준 = EV9 롱레인지, 고 = 아이오닉 9. 제주 V2G 실증이 이 두 차종으로 진행된다. 두 차 모두 NCM 배터리(아이오닉 9의 NCM 표기는 현대차 호주 보도자료). 기획안의 70 kWh보다 크므로 같은 폭이면 전력량이 1.4배다.", "0.0"),
+     "저·기준: 기아 EV9 제원 https://www.kia.com/kr/vehicles/ev9/specification\n고: 현대차그룹 https://www.hyundaimotorgroup.com/en/amp/CONT0000000000167118",
+     "저: EV9 스탠다드 제원\n기준: EV9 롱레인지 제원\n고: 아이오닉 9 제원",
+     "[원문 확인] 제주 V2G 실증이 이 두 차종으로 진행된다. 둘 다 NCM 배터리다. 기획안의 70 kWh보다 크다.", "0.0"),
     ("왕복 효율 η", 0.79, 0.87, 0.88, "비율",
-     "https://doi.org/10.1109/SEST48500.2020.9203459\nhttps://doi.org/10.2760/997207",
-     "[원문 확인] Schram 외 2020 현장 실험(AC→AC, 충전기+배터리 손실 포함). 기준 = 3×16 A, SoC 25~75%, 평균 기온 15.3도 측정(표 II, 4회 평균 87.0%). 제주 봄·가을 기온과 비슷한 조건이다. 저 = 3×4 A로 아주 약하게 충전했을 때 79.2%, 고 = 측정 최대 87.8%. 절반 세기(3×8 A)는 84.6%, 5.5도의 늦가을은 85.6%였다. 충전기를 정격보다 약하게 돌리면 효율이 떨어진다. [원문 확인] JRC 2021 실험실은 약 80%(닛산 리프, 10 kW DC).", "0%"),
-    ("환율 (원/달러)", usd, usd, usd, "원/$", usd_url, "[원문 확인] 2026년 1~11월 월평균의 단순평균. 12월 1~14일 평균은 약 1,320원으로 더 낮다.", "#,##0.0"),
-    ("환율 (원/파운드)", gbp, gbp, gbp, "원/£", gbp_url, "[원문 확인] 같은 방식.", "#,##0.0"),
-    ("배터리 팩 가격 (달러)", 88, 104, 130, "$/kWh", SRC_BNEF,
-     "[원문 확인] BNEF 2026년 조사(2026-12-01). 기준 = 전기 승용차(BEV) 팩 평균, 저 = 중국 평균, 고 = 유럽 평균. NCM 팩만의 2026년 값은 공개 자료에 없다. 2025년 조사값은 LFP 81, NMC 128이었다.", "#,##0"),
-    ("배터리 팩 가격 (원)", "=B9*B7", "=C9*C7", "=D9*D7", "원/kWh", "위 두 행에서 계산", "수식", "#,##0"),
-    ("추천 구간에서 1회 사용 때 줄어드는 용량 d", "='열화 모델'!$E$32", "='열화 모델'!$E$32", "='열화 모델'!$E$32", "비율",
-     "'열화 모델' 시트에서 계산", "EV9 롱레인지를 7 kW로 SoC 30→58% 쓸 때. 깊이·SoC 위치·온도·충전 속도를 반영했다. 깊이 자료는 EV에서 떼어낸 65 Ah 파우치 NMC 셀이다(EV9도 NCM 파우치). 세워 둘 때의 열화는 V2G 비용이 아니지만 이 자료에서는 따로 뺄 수 없어, 실제보다 조금 많게 잡힌 값이다.", "0.00000%"),
-    ("열화 비용 c_deg (NCM, SoC 30→58%)", "=B10*B11/0.2/'열화 모델'!$B$32", "=C10*C11/0.2/'열화 모델'!$B$32", "=D10*D11/0.2/'열화 모델'!$B$32", "원/kWh", "팩 가격 × d ÷ 20% ÷ 폭",
-     "수식. 저·고는 팩 가격만 바꾼 값이다. 용량이 20% 줄면 팩 값을 모두 쓴 것으로 봤다. 다른 구간의 값은 '열화 모델' 시트의 SoC 창별 표를 쓴다.", "#,##0.0"),
+     "Schram 외 2020, 표 II https://doi.org/10.1109/SEST48500.2020.9203459\n비교: JRC 2021 https://doi.org/10.2760/997207",
+     "내보낸 전력량 ÷ 충전한 전력량 (충전기와 배터리 손실 모두 포함)\n저: 3×4 A로 약하게 충전, 79.2%\n기준: 3×16 A, SoC 25~75%, 15.3도, 4회 평균 87.0%\n고: 측정값 중 최대 87.8%",
+     "[원문 확인] 기준 조건의 기온이 제주 봄·가을과 비슷하다. 절반 세기(3×8 A)는 84.6%, 5.5도에서는 85.6%였다. JRC 실험실 값은 약 80%다.", "0%"),
+    ("환율 (원/달러)", usd, usd, usd, "원/$", "x-rates " + usd_url, "2026년 1~11월 월평균 11개를 단순평균\n저·고를 나누지 않음", "[원문 확인] 12월 1~14일 평균은 약 1,320원으로 더 낮다.", "#,##0.0"),
+    ("환율 (원/파운드)", gbp, gbp, gbp, "원/£", "x-rates " + gbp_url, "위와 같은 방식", "[원문 확인]", "#,##0.0"),
+    ("배터리 팩 가격 (달러)", 88, 104, 130, "$/kWh", "BloombergNEF 2026년 조사(2026-12-01) " + SRC_BNEF,
+     "저: 중국 평균\n기준: 전기 승용차(BEV) 팩 세계 평균\n고: 유럽 평균",
+     "[원문 확인] NCM 팩만의 2026년 값은 공개 자료에 없다. 2025년 조사에서는 NMC가 평균보다 비쌌다(LFP 81, NMC 128).", "#,##0"),
+    ("배터리 팩 가격 (원)", "=B9*B7", "=C9*C7", "=D9*D7", "원/kWh", "위 두 행에서 계산", "팩 가격(달러) × 환율", "", "#,##0"),
+    ("추천 구간에서 1회 사용 때 줄어드는 용량 d", "='열화 모델'!B51*'열화 모델'!B32^'열화 모델'!C51*'열화 모델'!C32*'열화 모델'!D32", "='열화 모델'!$E$32", "='열화 모델'!C6*'열화 모델'!B32/0.4*'열화 모델'!C32*'열화 모델'!D32", "비율",
+     "저·기준·고: Hosen 외 2026 https://doi.org/10.3390/wevj17050244\n배수 출처는 '계산 과정' 시트",
+     "깊이 28%의 감소량 × 위치 × 온도 × 속도 배수\n저: EV 각형 141 Ah 셀의 곡선\n기준: EV 파우치 65 Ah 셀의 곡선\n고: 파우치 셀에서 40%보다 얕게 써도 40% 때와 같은 비율로 닳는다고 본 값",
+     "EV9 롱레인지를 7 kW로 SoC 30→58% 쓸 때. 깊이 40% 아래는 시험이 없어 고에서 이득을 없애 보았다. 세워 둘 때의 열화를 따로 뺄 수 없어 조금 많게 잡힌 값이다.", "0.00000%"),
+    ("열화 비용 c_deg (NCM, SoC 30→58%)", "=B10*B11/0.2/'열화 모델'!$B$32", "=C10*C11/0.2/'열화 모델'!$B$32", "=D10*D11/0.2/'열화 모델'!$B$32", "원/kWh", "위 두 행에서 계산. 단계별 계산과 출처는 '계산 과정' 시트",
+     "팩 가격 × d ÷ 20% ÷ 폭 28%\n저: 싼 팩 + 덜 닳는 셀\n기준: 기준 팩 + 파우치 셀\n고: 비싼 팩 + 얕게 써도 이득 없음",
+     "용량이 20% 줄면 팩 값을 모두 쓴 것으로 봤다. 다른 SoC 구간의 값은 '열화 모델' 시트 E 표에 있다.", "#,##0.0"),
     ("참고: 열화 비용 (LFP일 때)", "", "=B9*C7/6410", "", "원/kWh",
-     "https://data.mendeley.com/datasets/6hgyr25h8d",
-     "[원자료 계산] BNEF 2026년 LFP 팩 88 $/kWh(중국 평균과 같은 숫자) ÷ Naumann LFP 셀 DoD 100% 수명 6,410회(40도, 1C). 총수명으로 나눈 값이라 위 행과 계산 방식이 다르고, 실증 차종은 NCM이라 비교용으로만 쓴다.", "#,##0"),
+     "Naumann LFP 시험 https://data.mendeley.com/datasets/6hgyr25h8d\n팩 가격: 위 BNEF 조사",
+     "LFP 팩 88 $/kWh × 환율 ÷ 총수명 6,410회(깊이 100%, 40도, 1C)", "비교용. 총수명으로 나눈 값이라 위 행과 계산 방식이 다르고, 실증 차종은 NCM이다.", "#,##0"),
     ("충전기 추가비용 (외화)", 1000, 3700, 9000, "저·기준 £\n고 $",
-     "https://www.cenex.co.uk/app/uploads/2021/05/Sciurus-Trial-Insights.pdf\nhttps://www.energysage.com/ev-charging/bidirectional-ev-charging/",
-     "[원문 확인] 기준 = 영국 Sciurus 가정용 V2G 실증(2021 보고서 25쪽), 스마트 완속충전기 대비 장비+설치 추가비용. 저 = 같은 보고서의 양산 가정값으로, 실제 판매가가 아니다. 고 = 미국 SEPA 2023 추가비용 8,500~9,000달러의 상단. 국내 가격은 찾지 못했다. 참고로 제주도는 2026년 전기차 구매 때 V2G 시범사업 참여분 100만 원을 추가 지원한다(https://m.go.seoul.co.kr/news/2026/04/22/20260422022002).", "#,##0"),
-    ("양방향 충전기 추가비용 C_charger", "=B14*B8", "=C14*C8", "=D14*D7", "원/대", "위 행 × 환율",
-     "수식. 일반 완속충전기 대비 추가분이다. 당시 금액에 2026년 환율만 곱했고 물가는 반영하지 않았다.", "#,##0"),
+     "저·기준: Cenex, Sciurus 실증 보고서 25쪽 https://www.cenex.co.uk/app/uploads/2021/05/Sciurus-Trial-Insights.pdf\n고: EnergySage가 인용한 SEPA 2023 https://www.energysage.com/ev-charging/bidirectional-ev-charging/",
+     "양방향 충전기 − 일반 완속충전기 (장비 + 설치)\n저: 대량 생산할 때의 가정값, 실제 판매가 아님\n기준: 영국 가정용 V2G 실증의 추가비용\n고: 미국 8,500~9,000달러의 상단",
+     "[원문 확인] 국내 가격은 찾지 못했다. 제주도는 2026년 전기차 구매 때 V2G 참여분 100만 원을 더 지원한다(https://m.go.seoul.co.kr/news/2026/04/22/20260422022002).", "#,##0"),
+    ("양방향 충전기 추가비용 C_charger", "=B14*B8", "=C14*C8", "=D14*D7", "원/대", "위 행과 환율에서 계산", "저·기준: 파운드 × 원/파운드\n고: 달러 × 원/달러", "당시 금액에 2026년 환율만 곱했고 물가는 반영하지 않았다.", "#,##0"),
     ("충전기 수명 L", 5, 8, 10, "년",
-     "https://m.newspim.com/news/view/20240923000319\nhttps://www.mt.co.kr/economy/2026/09/30/2026093011031929867\nhttps://www.efficiencyvermont.com/Media/Default/docs/white-papers/2024_residential_bidirectional_charging_V2X_Integration.pdf",
-     "[원문 확인] 저 = 환경부가 교체 대상으로 본 사용 연한 5년(2024), 기준 = 공공급속충전기 내구연한 8년(2026), 고 = 미국 버몬트 V2X 분석의 가정 10년. 양방향 완속충전기만의 수명 자료는 찾지 못했다.", "0"),
-    ("충전 상한 SoC", 0.80, 0.90, 1.00, "%", KIT,
-     "기준 = KIT 시험에서 90%까지만 충전한 셀이 100%까지 충전한 셀보다 오래 갔다. 저 80%는 [임시].", "0%"),
+     "저: 뉴스핌 2024 https://m.newspim.com/news/view/20240923000319\n기준: 머니투데이 2026 https://www.mt.co.kr/economy/2026/09/30/2026093011031929867\n고: Efficiency Vermont 2024 https://www.efficiencyvermont.com/Media/Default/docs/white-papers/2024_residential_bidirectional_charging_V2X_Integration.pdf",
+     "저: 환경부가 교체 대상으로 본 사용 연한\n기준: 공공급속충전기 내구연한\n고: 미국 버몬트 V2X 분석의 가정",
+     "[원문 확인] 양방향 완속충전기만의 수명 자료는 찾지 못했다.", "0"),
+    ("충전 상한 SoC", 0.80, 0.90, 1.00, "%", "KIT 셀 수명시험 " + KIT,
+     "저: 임시값\n기준: 90%까지만 충전한 셀이 100%까지 충전한 셀보다 오래 감\n고: 배터리의 끝", "[원자료 계산] 저는 근거가 약해 교체가 필요하다.", "0%"),
     ("출발 최소 SoC", 0.20, 0.30, 0.40, "%",
-     "https://opus.lib.uts.edu.au/rest/bitstreams/955842e9-b47e-4e5d-a327-60a459000345/retrieve\nhttps://www.fnnews.com/news/202606291005221113",
-     "[원문 확인] 기준 = 영국 옥토퍼스 Powerloop의 최소 잔량 보장 30%(UTS 보고서 23쪽). 저 = 바닥 10% + 하루 주행분 약 8%(제주 일평균 43.0 km × 194 Wh/km ÷ 99.8 kWh)를 올림. 43.0 km는 전체 차종 평균이고 전기차 전국 평균은 69.4 km다. 고 = 담당 메모의 예시값.", "0%"),
-    ("SoC 사용 폭의 상한", "=B17-D18", "=C17-C18", "=D17-B18", "%p", "충전 상한 − 출발 최소",
-     "수식. 이 안에서 이익이 가장 큰 폭은 계산기(tool 폴더)가 정한다. EV9 롱레인지·7 kW는 약 28%가 나왔다.", "0%"),
+     "기준: UTS 보고서 23쪽 https://opus.lib.uts.edu.au/rest/bitstreams/955842e9-b47e-4e5d-a327-60a459000345/retrieve\n저: 파이낸셜뉴스(제주 주행거리) https://www.fnnews.com/news/202606291005221113",
+     "저: 바닥 10% + 하루 주행 약 8%(43.0 km × 194 Wh/km ÷ 99.8 kWh)를 올림\n기준: 영국 옥토퍼스 Powerloop의 최소 잔량 보장\n고: 담당 메모의 예시값",
+     "[원문 확인] 43.0 km는 제주 전체 차종 평균이다. 전기차 전국 평균은 69.4 km다.", "0%"),
+    ("SoC 사용 폭의 상한", "=B17-D18", "=C17-C18", "=D17-B18", "%p", "위 두 행에서 계산",
+     "저: 낮은 상한 − 높은 최소\n기준: 90% − 30%\n고: 높은 상한 − 낮은 최소", "이 안에서 이익이 가장 큰 폭은 계산기가 정한다. EV9 롱레인지·7 kW는 28%가 나왔다.", "0%"),
 ]
 for r, row in enumerate(rows, 5):
     *vals, fmt = row
@@ -93,7 +101,7 @@ for r, row in enumerate(rows, 5):
         cell.font = BLUE if isnum and not str(v).startswith("=") else BLACK
         if isnum: cell.number_format = fmt
     ws.cell(r, 1).font = Font(name=F, size=10, bold=True)
-    ws.row_dimensions[r].height = max(32, 15 * max(len(vals[6]) // 46 + 1, sum(len(u) // 50 + 1 for u in vals[5].split("\n"))))
+    ws.row_dimensions[r].height = max(32, 16 * max(len(vals[7]) // 30 + 1, sum(len(u) // 34 + 1 for u in vals[6].split("\n")), sum(len(u) // 46 + 1 for u in vals[5].split("\n"))))
     if vals[0].startswith(("열화 비용", "추천 구간", "양방향 충전기")):
         for c in (2, 3, 4): ws.cell(r, c).fill = KEY
 
@@ -126,7 +134,7 @@ text(w2, 1, "V2G 때문에 추가로 닳는 몫의 계산", True, 11); w2["A1"].
 text(w2, 2, "c_deg(원/kWh) = 팩 가격 × [A × 폭^B] ÷ 20% ÷ 폭 × 위치 배수 × 온도 배수 × 속도 배수. 네 영향이 서로 곱해진다고 본 것은 가정이다.", cols=11)
 text(w2, 4, "A. 깊이: 1회 사용에 줄어드는 용량 (25도, 0.5C, 평균 위치로 맞춘 값)", True, 11)
 pts = [(w, d, "EV 파우치 65 Ah") for w, d in CELLS["pouch"]]
-table(w2, 5, ["자료", "방전 깊이", "d (1회당)", "ln(깊이)", "ln(d)"], [(n, w, d, f"=LN(B{r})", f"=LN(C{r})") for r, (w, d, n) in enumerate(pts, 6)], {2: "0.0%", 3: "0.00000%", 4: "0.000", 5: "0.000"}, inputs=(2, 3), h=18)
+table(w2, 5, ["자료", "방전 깊이", "d (1회당)", "ln(깊이)", "ln(d)"], [(n, w, f"=ROUND(AVERAGEIF('계산 과정'!$C$37:$C$42,B{r},'계산 과정'!$H$37:$H$42),7)", f"=LN(B{r})", f"=LN(C{r})") for r, (w, d, n) in enumerate(pts, 6)], {2: "0.0%", 3: "0.00000%", 4: "0.000", 5: "0.000"}, inputs=(2,), h=18)
 for r, (k_, f_, fm) in enumerate([("A", "=EXP(INTERCEPT(E6:E9,D6:D9))", "0.000E+00"), ("B (2배 깊으면 2^B배 닳음)", "=SLOPE(E6:E9,D6:D9)", "0.000"), ("R² (로그)", "=RSQ(E6:E9,D6:D9)", "0.000")], 12):
     w2.cell(r, 1, k_).font = BLACK; x = w2.cell(r, 2, f_); x.font = BLACK; x.number_format = fm
 text(w2, 15, "출처: Hosen 외 2026, https://doi.org/10.3390/wevj17050244 그림 3에서 읽음(0.78C, 25도). 중고 셀(처음 용량의 약 94%)이고, 25도 셀 12개 중 급격히 떨어진 3개는 뺐고, 곡선에는 0.78C로 시험한 셀만 썼다. 40%보다 얕은 쪽은 곡선을 늘린 값이다.", cols=11, h=32)
@@ -177,6 +185,69 @@ table(w4, 11, ["항목", "값", "단위", "시점", "쓰임", "확인", "출처�
     ("제주도가 예상한 차주 편익", 84, "만 원/년", "2025", "결과 비교", "원문 확인", "V2G 도매시장 참여 편익 전망치. 계산 조건은 기사에 없고, 우리 과제처럼 주말만 본 값인지도 알 수 없다. https://www.electimes.com/news/articleView.html?idxno=358939"),
     ("제주대 사용후 배터리 열화시험", "25, 45", "도", "2026", "보조 근거", "초록 확인", "실제 전기차에서 쓴 모듈을 0.5C·1C로 시험. 온도·속도가 높고 쉬는 시간이 없을수록 빨리 열화된다고 보고. 수치는 본문을 구해야 쓸 수 있다. KCI ART003325102"),
 ], {2: "General"}, inputs=(2,), h=48)
+
+import contextlib, io
+with contextlib.redirect_stdout(io.StringIO()):
+    from ev_cell_model import t as EV, fpos
+w5 = wb.create_sheet("계산 과정", 1)
+for c, w in zip("ABCDEFGH", (7, 34, 16, 14, 16, 16, 16, 16)): w5.column_dimensions[c].width = w
+w5.column_dimensions["I"].width = 60; w5.column_dimensions["J"].width = 46
+w5.sheet_view.showGridLines = False
+M = "'열화 모델'!"; GA = "'가정표'!"
+text(w5, 1, "열화 비용은 이렇게 계산했다 (공항 주차 EV9, SoC 30→58%, 기준값)", True, 10); w5["A1"].font = Font(name=F, size=14, bold=True)
+text(w5, 2, "한 번 쓸 때 배터리 값이 얼마나 깎이는지 구해, 그때 쓴 전력량으로 나눈다. 검은 숫자는 수식이라 칸을 누르면 계산식이 보인다.", cols=10)
+
+
+def steps(r0, data):
+    for c, v in enumerate(["순서", "무엇을", "값", "단위", "계산 방법", None, None, None, None, "출처"], 1):
+        x = w5.cell(r0, c, v); x.font, x.fill, x.border = HEAD, HFILL, BOX; x.alignment = Alignment(horizontal="center", vertical="center")
+    w5.merge_cells(start_row=r0, start_column=5, end_row=r0, end_column=9)
+    for r, (n, v, f, u, how, src, link) in enumerate(data, r0 + 1):
+        for c, z in enumerate([r - r0, n, v, u, how, None, None, None, None, src], 1):
+            x = w5.cell(r, c, z); x.border = BOX; x.font = BLACK; x.alignment = num if c == 3 else wrap
+        w5.cell(r, 3).number_format = f; w5.merge_cells(start_row=r, start_column=5, end_row=r, end_column=9)
+        if link: w5.cell(r, 10).hyperlink = link; w5.cell(r, 10).font = Font(name=F, size=10, color="0563C1", underline="single")
+        w5.row_dimensions[r].height = 20 if len(how) < 62 and len(src) < 28 else 36
+
+
+EVL = "https://doi.org/10.3390/wevj17050244"
+text(w5, 4, "A. 1 kWh당 열화 비용", True, 10)
+steps(5, [
+    ("배터리 팩 가격", f"={GA}C9", "#,##0", "$/kWh", "전기 승용차 팩 세계 평균", "BloombergNEF 2026년 조사", SRC_BNEF),
+    ("환율", f"={GA}C7", "#,##0.0", "원/$", "2026년 1~11월 월평균의 평균", "x-rates", usd_url),
+    ("배터리 용량", f"={GA}C5", "0.0", "kWh", "EV9 롱레인지 제원", "기아 EV9 제원", "https://www.kia.com/kr/vehicles/ev9/specification"),
+    ("배터리 전체 값", "=C6*C7*C8", "#,##0", "원", "① × ② × ③", "계산", None),
+    ("쓰는 폭", f"={M}B32", "0%", "", "SoC 30→58%. 1년에 남는 돈이 가장 큰 폭을 계산기가 찾은 값", "제주 SMP, 전력거래소 (공공데이터포털)", "https://www.data.go.kr/data/15131225/openapi.do"),
+    ("깊이 28%로 한 번 쓸 때 줄어드는 용량", f"={M}B12*C10^{M}B13", "0.00000%", "", "깊이 40·60·70·80% 시험값을 곡선 A × 폭^B로 이어 28%에서 읽음 (아래 C)", "Hosen 외 2026, 그림 3 (EV 파우치 65 Ah)", EVL),
+    ("SoC 위치 배수", f"={M}C32", "0.00", "배", "SoC 10% 구간별 손실을 10~90% 평균으로 나눈 뒤, 30~58%에서 평균", "Wikner·Thiringer 2018, 식 1~3과 표 2", WIK),
+    ("온도 배수", f"={M}F24", "0.00", "배", "25도를 1로 본 온도별 손실에 제주 봄·가을 휴일의 시간별 기온을 대입해 평균", "KIT 셀 수명시험 (기온: Open-Meteo)", KIT),
+    ("충전 속도 배수", f"={M}B28", "0.00", "배", "7 kW ÷ 99.8 kWh = 0.07C. 0.5C를 1로 본 속도별 손실 곡선에서 읽음", "KIT 셀 수명시험", KIT),
+    ("한 번 쓸 때 실제로 줄어드는 용량", "=C11*C12*C13*C14", "0.00000%", "", "⑥ × ⑦ × ⑧ × ⑨", "계산", None),
+    ("배터리 값을 다 쓴 것으로 보는 용량 감소", 0.2, "0%", "", "용량이 처음의 80%로 줄면 수명이 끝난 것으로 봄 (배터리 시험에서 흔히 쓰는 기준)", "같은 기준을 쓴 예: ISU 2023, 표 4", ISU),
+    ("한 번 쓸 때 깎이는 배터리 값", "=C9*C15/C16", "#,##0", "원", "④ × ⑩ ÷ ⑪", "계산", None),
+    ("그때 쓰는 전력량", "=C8*C10", "0.0", "kWh", "③ × ⑤", "계산", None),
+    ("1 kWh당 열화 비용 c_deg", "=C17/C18", "#,##0.0", "원/kWh", "⑫ ÷ ⑬. 가정표의 기준값과 같다", "계산", None)])
+w5["C16"].font = BLUE; w5["C19"].fill = KEY
+text(w5, 21, "B. 저·기준·고가 달라지는 이유", True, 10)
+for c, v in enumerate(["", "", "저", "기준", "고"], 1):
+    x = w5.cell(22, c, v or None); x.font, x.fill, x.border = HEAD, HFILL, BOX; x.alignment = Alignment(horizontal="center")
+for r, (n, v, f) in enumerate([("팩 가격 ($/kWh)", "BCD", "#,##0"), ("배터리 셀 자료", ("각형 141 Ah", "파우치 65 Ah", "파우치, 얕은 이득 없음"), None), ("한 번에 줄어드는 용량", "BCD", "0.00000%"), ("열화 비용 (원/kWh)", "BCD", "#,##0.0")], 23):
+    row = {23: 9, 25: 11, 26: 12}.get(r)
+    for c, z in enumerate([None, n] + ([f"={GA}{L}{row}" for L in v] if row else list(v)), 1):
+        x = w5.cell(r, c, z); x.border = BOX; x.font = BLACK; x.alignment = num if c > 2 and f else wrap
+        if f and c > 2: x.number_format = f
+w5.row_dimensions[24].height = 32
+text(w5, 27, "기준값이 정답이라는 뜻은 아니다. 발표에서는 저~고 범위를 함께 말하는 것이 안전하다. 전에 쓰던 소형 시험 셀로 계산하면 44.8원으로 고보다도 크지만, 차량용 셀이 아니라 범위에서 뺐다.", cols=10, h=34)
+text(w5, 29, "C. 깊이별 감소량을 논문 그림에서 구한 과정 (EV 파우치 65 Ah, 25도)", True, 10)
+text(w5, 30, "① 논문 그림 3에서 셀마다 100회 간격의 남은 용량(SoH)을 색으로 구분해 읽었다(src/digitize_ev_cells.py). ② 200~1,200회 구간의 기울기를 구해 1회(FEC, 배터리 용량만큼 충·방전)당 손실로 삼았다.", cols=10, h=34)
+text(w5, 31, "③ 방전 깊이를 곱해 '한 번 쓸 때'의 손실로 바꾸고, 시험의 SoC 위치와 속도(0.78C) 영향을 나눠 없앴다. ④ 깊이별로 평균해 '열화 모델' 시트 A의 네 점으로 썼다.", cols=10, h=34)
+text(w5, 32, "뺀 셀: N13, N26, N28은 400회 안에 용량이 급격히 떨어졌다. N15는 이 구간에서 선이 겹쳐 2점 이상 읽히지 않았다. 온도가 다르거나 0.4C로 시험한 셀은 곡선에 넣지 않았다.", cols=10, h=34)
+x = w5.cell(33, 1, "출처: Hosen, Samadi, Raza, Berecibar, A Data-Driven Approach to Map the Aging of Two Types of Dismantled Commercial High-Energy NMC Cells, World Electric Vehicle Journal 17(5), 244, 2026. " + EVL)
+x.hyperlink = EVL; x.font = Font(name=F, size=10, color="0563C1", underline="single"); x.alignment = wrap; w5.merge_cells("A33:J33"); w5.row_dimensions[33].height = 34
+table(w5, 36, ["셀", "시험 SoC 구간", "방전 깊이", "읽은 점 수", "FEC 1회당 손실", "위치 배수", "속도 배수", "맞춘 d (1회당)"],
+      [(i, f"{s:.0%}~{s+w:.0%}", float(w), int(n), round(float(pf), 8), round(float(fpos(s, w)), 4), "=EXP('열화 모델'!$B$26*(0.78-0.5))", f"=E{r}*C{r}/F{r}/G{r}")
+       for r, (i, w, s, n, pf) in enumerate(EV[(EV.cell == 65) & (EV["T"] == 25) & ~EV["제외"] & (EV.C > .5)][["id", "w", "s", "n", "per_fec"]].itertuples(index=False), 37)],
+      {3: "0%", 4: "0", 5: "0.00000%", 6: "0.00", 7: "0.00", 8: "0.00000%"}, inputs=(3, 4, 5, 6), h=18)
 
 w3 = wb.create_sheet("한국은행 보고서 확인")
 sheet(w3, "차별점 확인: 한국은행 제주 출력제한 완화 보고서(제2025-35호)",

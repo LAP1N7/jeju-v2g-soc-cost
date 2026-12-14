@@ -23,3 +23,4 @@ for k, v in (("/*__DOD__*/{}", {c: [[round(w * 100, 1), round(x * 1e5, 3)] for w
 out = H / "V2G_열화비용_계산기.html"
 out.write_text(t.replace("/*__SMP__*/{}", json.dumps(d, separators=(",", ":"))).replace("/*__GEN__*/{}", json.dumps(gen, separators=(",", ":"))), encoding="utf-8", newline="\n")
 print(len(d), "일", out.stat().st_size, "bytes")
+(H.parent / "index.html").write_text(t, encoding="utf-8", newline="\n")   # GitHub Pages 첫 화면
