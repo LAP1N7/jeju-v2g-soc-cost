@@ -35,6 +35,31 @@ c(원/kWh) = 팩 가격 × [A × 폭^B] ÷ 20% ÷ 폭 × 위치 배수 × 온도
 
 차를 세워 두기만 해도 생기는 열화는 V2G 비용으로 보지 않습니다. 다만 EV 셀 자료에서는 이 몫을 따로 뺄 수 없어 실제보다 조금 많게 잡힌 값입니다.
 
+### 실제 차량 팩 시험으로 확인
+
+셀로 만든 식이 팩에도 맞는지 EPRI의 시험(3002024770, 2023)으로 확인했습니다. 같은 PHEV 팩 2개를 같은 기간 쓰면서 하나는 주행만, 하나는 주행과 V2G를 함께 했습니다. 두 팩의 차이가 V2G 때문에 더 닳은 몫이고, 세워 둘 때의 열화는 양쪽이 같아 빠집니다. 같은 조건을 식에 넣은 결과입니다.
+
+| 식에 쓴 셀 | 예측 ÷ 팩 측정값 |
+|---|---|
+| **EV 파우치 65 Ah (기본)** | **0.81** |
+| EV 각형 141 Ah | 0.65 |
+| 소형 시험 셀 | 2.33 |
+
+팩이 식보다 1.24배 빨리 닳았습니다. 이를 반영하면 열화 비용은 11.6 → 14.4원/kWh, 손익분기 폭은 40.5% → 37.5%이며 저·고 범위 안입니다. 팩은 2014년경 하이브리드차용(17.6 kWh) 2개뿐이라 기준값에는 넣지 않았습니다.
+
+### 네 영향을 곱해도 되나
+
+KIT 시험은 온도, 속도, SoC 범위를 함께 바꿨기 때문에 직접 확인할 수 있습니다. 숫자는 '실제 열화 ÷ 곱한 값'입니다.
+
+| 조건 | 실제 ÷ 곱셈 |
+|---|---|
+| 10도, 속도를 높임 | 1.0~1.3 |
+| 10도, 100%까지 충전 | 1.0 |
+| 0도, 속도를 높임 | 1.8~2.4 |
+| 40도, 100%까지 충전 | 3.1 |
+
+봄·가을 완속 충전에서는 쓸 만하고, 한겨울·한여름에는 실제보다 작게 나옵니다.
+
 ### 어떤 셀의 자료를 쓰나
 
 EV9은 SK온 NCM 파우치 셀을 씁니다(기아 공개 자료). 이 셀의 수명시험은 공개된 것을 찾지 못해, 종류와 크기가 가장 비슷한 셀을 기본값으로 썼습니다. 화면에서 바꿔 비교할 수 있습니다.
@@ -165,6 +190,7 @@ SoC 30%에서 시작, 제주 봄·가을 기온, 7 kW 충전, EV9 롱레인지 �
 |---|---|
 | 배터리 팩 가격 | [BloombergNEF 2026년 조사](https://about.bnef.com/insights/clean-transport/battery-pack-prices-rise-5-to-117-per-kilowatt-hour-as-storage-demand-and-policy-changes-push-up-costs-bloombergnef/) |
 | 환율 | [x-rates 2026년 월평균](https://www.x-rates.com/average/?from=USD&to=KRW&amount=1&year=2026) |
+| 팩 단위 V2G 시험(검증용) | EPRI, *Battery Performance Assessment of Vehicle-to-Grid Capable Electric Vehicles: Testing Methodology and Experimental Results*, [3002024770](https://www.epri.com/research/products/000000003002024770), 2023 |
 | 왕복 효율 | Schram 외, *Empirical Evaluation of V2G Round-trip Efficiency*, SEST 2020. [10.1109/SEST48500.2020.9203459](https://doi.org/10.1109/SEST48500.2020.9203459) |
 | 양방향 충전기 추가비용 | [Cenex, Sciurus 실증 보고서 25쪽](https://www.cenex.co.uk/app/uploads/2021/05/Sciurus-Trial-Insights.pdf), [EnergySage(SEPA 2023 인용)](https://www.energysage.com/ev-charging/bidirectional-ev-charging/) |
 | 충전기 수명 | [머니투데이 2026](https://www.mt.co.kr/economy/2026/09/30/2026093011031929867), [뉴스핌 2024](https://m.newspim.com/news/view/20240923000319), [Efficiency Vermont 2024](https://www.efficiencyvermont.com/Media/Default/docs/white-papers/2024_residential_bidirectional_charging_V2X_Integration.pdf) |
