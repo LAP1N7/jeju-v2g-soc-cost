@@ -12,12 +12,12 @@ w = {f: x.pivot_table(index="d", columns="h", values="v", aggfunc="sum") for f, 
 gen = {k: [[round(max(v, 0), 1) for v in w[f].loc[k].tolist()] for f in ("태양광", "풍력")] for k in w["태양광"].index}
 assert len(gen) == 365
 sys.path.insert(0, str(H.parent / "src"))
-from aging_model import position, rate, temperature  # noqa: E402
+from aging_model import CELLS, position, rate, temperature  # noqa: E402
 fp, ft, kr = position()[0], temperature(), rate()
 t = (H / "template.html").read_text(encoding="utf-8")
 assert t.count("/*__SMP__*/{}") == 1
 assert t.count("/*__GEN__*/{}") == 1
-for k, v in (("/*__FP__*/[]", [round(float(x), 3) for x in fp]), ("/*__FT__*/[]", [[a, round(b, 3)] for a, b in sorted(ft.items())]), ("/*__KR__*/0", round(kr, 4))):
+for k, v in (("/*__DOD__*/{}", {c: [[round(w * 100, 1), round(x * 1e5, 3)] for w, x in p] for c, p in CELLS.items()}), ("/*__FP__*/[]", [round(float(x), 3) for x in fp]), ("/*__FT__*/[]", [[a, round(b, 3)] for a, b in sorted(ft.items())]), ("/*__KR__*/0", round(kr, 4))):
     assert t.count(k) == 1
     t = t.replace(k, json.dumps(v))
 out = H / "V2G_열화비용_계산기.html"

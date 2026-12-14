@@ -2,6 +2,7 @@
 data/
 out/*
 !out/deg_kit_split.csv
+!out/ev_cell_soh.csv
 docs/논문/
 __pycache__/
 *.pyc
