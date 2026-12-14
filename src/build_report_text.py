@@ -48,7 +48,7 @@ P("네 가지 영향을 곱한 것도 가정이다. 원통형 셀 시험에서 �
 P("팩은 여러 셀로 이루어져 약한 셀과 온도 차이의 영향을 받는다. 팩 시험과의 차이(1.24배)를 반영하면 열화 비용은 11.6원에서 14.4원/kWh로, 매번 운영할 때의 손익분기 폭은 40.5%에서 37.5%로 바뀐다. 저·고 범위 안의 변화이며, 검증에 쓴 팩은 2014년경의 하이브리드차용이고 팩도 2개뿐이어서 EV9에 그대로 적용하기는 어렵다.")
 H("충전기 비용")
 P("국내 양방향 완속충전기의 판매 가격을 찾지 못해 영국과 미국 자료를 썼다. 가장 낮은 값(193만 원, 10년)을 적용해도 1년에 약 19만 원이 들어, 1년에 4만 원 안팎인 가격차 이익만으로는 회수하기 어렵다. 위의 최적 폭과 손익분기 폭은 충전기 비용을 제외한 결과이다.")
-P("차량 안의 컨버터를 쓰는 교류 방식이면 결론이 달라질 수 있다. 미국 자료에서 10 kW급 직류 방식의 비용은 교류 방식의 2배가 넘었고[11], 프랑스에서는 교류 방식 양방향 충전기가 799유로(약 133만 원)부터 판매되고 있다[12]. EV9에도 배터리 전기를 교류로 바꾸는 장치가 있으나[13] 전자제품에 전기를 공급하는 V2L용이며, 전력망에 연결하려면 계통 동기화와 정전 시 차단 기능, 관련 인증이 더 필요하다. EV9용으로 판매되는 가정용 양방향 충전기도 직류 방식이다[14]. 따라서 현재 EV9에는 직류 방식의 비용을 적용하는 것이 타당하다. 앞으로 차량 안의 장치로 V2G가 가능해져 추가비용이 약 32만 원 이하로 낮아지면 8년 안에 회수할 수 있다. 이때 출력이 V2L 수준인 3.68 kW여도 연 이익은 약 6%만 줄어든다.")
+P("컨버터를 차에 미리 넣으면 결론이 달라질 수 있다. 전기차에는 완속충전 장치(OBC)가 이미 있어 이를 양방향으로 만드는 차액만 들기 때문이다. 프라운호퍼 연구소는 OBC 비용이 약 10%, 벽 충전기가 100유로 오르고 에너지 관리 장치에 250유로가 든다고 보았다[11]. 여기에 미국 자료의 OBC 가격[12]을 적용하면 추가비용은 약 73만 원(31만~278만 원)으로 추정된다. 이 값을 쓰면 1년 내내 이득이 나는 날만 운영할 때 연 약 4.7만 원의 이익이 나지만, 봄·가을 주말만 운영하면 약 6만 원 손해이다. 다만 연구진이 가정한 목표 가격이고 인증과 설치비가 빠져 있으며, 현재 EV9용 가정용 양방향 충전기는 직류 방식이다[13]. 따라서 주된 결과에는 714만 원을 적용하고 차량 탑재 방식은 미래 시나리오로만 제시한다.")
 H("운영 조건")
 P("차량이 낮부터 저녁까지 충전기에 연결되어 있고, 낮에 SoC 30%에서 시작한다고 가정했다. 실제로는 연결되지 않은 차량이 많을 수 있으며, 한국은행 보고서도 제주의 충전이 저녁 19~22시에 가장 많다고 보았다[9]. 시작 SoC가 70%이면 이익이 나는 날만 운영하는 경우에도 연 이익이 약 4만 원에서 3만 1천 원으로 줄었다.")
 P("계절에 따른 차이도 컸다. 기준값으로 매번 운영할 때 봄(2년간 60일)의 연 순편익은 약 2만 9천 원이었으나 가을(2년간 42일)은 약 4천 원에 그쳤다. 이익의 대부분이 봄에서 나오므로, 봄의 가격 양상이 달라지면 결론도 달라질 수 있다.")
@@ -66,9 +66,8 @@ for i, x in enumerate(["UTS 보고서 23쪽(옥토퍼스 Powerloop의 최소 잔
     "머니투데이, 2026-09-30. https://www.mt.co.kr/economy/2026/09/30/2026093011031929867",
     "한국은행 보고서 제2025-35호, 16쪽. https://www.bok.or.kr/portal/bbs/P0002353/view.do?nttId=10094617&menuNo=200433",
     "EPRI, Battery Performance Assessment of Vehicle-to-Grid Capable Electric Vehicles: Testing Methodology and Experimental Results, 3002024770, 2023, 21~22쪽. https://www.epri.com/research/products/000000003002024770",
-    "Final Report of the Vehicle to Grid Alternating Current Interconnection Subgroup, 캘리포니아 공공요금위원회 제출(R.17-07-007), 15쪽 표 2. https://docs.cpuc.ca.gov/PublishedDocs/Efile/G000/M325/K636/325636696.PDF",
-    "Renault Retail Group, La recharge bidirectionnelle: tout ce qu'il faut savoir(Mobilize Powerbox Verso, 설치비 별도). https://www.retail-renault-group.fr/blog/la-recharge-bidirectionnelle-tout-ce-quil-faut-savoir 환율은 2026년 1~11월 평균 1,660.1원/유로.",
-    "Kia, The Kia EV9 Facts & Figures Guide. https://www.kia.com/content/dam/kwcms/kme/se/sv/assets/contents/utility/specifications/ev9/kia-ev9-keyfacts.pdf",
+    "Fraunhofer ISE·ISI, Study on the Potential of a full EV-power-system-integration in Europe & how to realise it, 2024, 73·75쪽. https://uploads.transportenvironment.org/production/files/2024_10_Study_V2G_EU-Potential_Final.pdf",
+    "Final Report of the Vehicle to Grid Alternating Current Interconnection Subgroup, 캘리포니아 공공요금위원회 제출(R.17-07-007), 2019, 15쪽 표 2. https://docs.cpuc.ca.gov/PublishedDocs/Efile/G000/M325/K636/325636696.PDF",
     "Wallbox, Quasar 2 사전 예약 보도자료(EV9용 직류 양방향 충전기), 2025-03-04. https://wallbox.com/en/newsroom/pre-order-quasar-2-bidirectional-ev-charger"], 1):
     p = d.add_paragraph(f"[{i}] {x}"); p.runs[0].font.size = Pt(9); p.paragraph_format.space_after = Pt(3); p.paragraph_format.line_spacing = 1.2; p.paragraph_format.left_indent = Cm(.7); p.paragraph_format.first_line_indent = Cm(-.7)
 d.core_properties.author = ""; d.core_properties.title = "V2G 비용 가정 근거와 한계"

@@ -130,19 +130,28 @@ SoC 30%에서 시작, 제주 봄·가을 기온, 7 kW 충전, EV9 롱레인지 �
 3. **충전기 비용은 넣은 결과와 뺀 결과를 나눠 보여 주는 편이 좋습니다.** 공항 주차 EV9의 이익은 1년에 약 4만 원인데 충전기 추가비용은 1년에 약 89만 원입니다. 충전기 비용까지 빼면 어떤 폭에서도 순편익이 마이너스입니다.
 4. **위 '예시 자료로 계산한 결과'는 이익이 나는 날만 골라 운영한 값입니다.** 기획안처럼 대상일(1년 약 51일)마다 운영하면 공항 주차 EV9의 최적 폭은 약 21%, 손익분기 폭은 약 40%입니다(충전기 비용 제외).
 
-### 컨버터를 어디에 두느냐에 따른 차이
+### 컨버터를 차에 미리 넣는 경우 (미래 시나리오)
 
-충전기 추가비용 714만 원은 컨버터가 벽 충전기에 들어가는 **직류 방식**의 값입니다. 차 안의 컨버터를 쓰는 **교류 방식**은 추가비용이 훨씬 작습니다. 공항 주차 EV9, 이익이 나는 날만 운영, 충전기 수명 8년 기준입니다.
+충전기 추가비용 714만 원은 컨버터가 벽 충전기에 들어가는 지금 방식의 값입니다. 차에 원래 있는 완속충전 장치(OBC)를 출고 단계에서 양방향으로 만들면 차액만 듭니다. 자세한 근거와 모델 적용 방법은 [정리 문서](docs/컨버터_차량탑재_비용과_모델적용.docx)에 있습니다.
 
-| 방식 | 추가비용 | 연 이익 − 1년 부담 |
-|---|---|---|
-| 직류: 벽 충전기에 컨버터 | 714만 원 | 약 -85만 원 |
-| 교류: 차에 컨버터를 새로 넣음 | 약 149만 원 | 약 -15만 원 |
-| 교류: 차에 이미 있는 컨버터를 씀 (**가상의 경우**) | 0원(가정) | 약 +4만 원 |
+| 추가비용 (만 원) | 저 | 기준 | 고 |
+|---|---|---|---|
+| OBC를 양방향으로 만드는 값 | 14.9 | 14.9 | 148.5 |
+| 벽 충전기 차액 | 16.6 | 16.6 | 129.5 |
+| 에너지 관리 장치 | 0 | 41.5 | 0 |
+| **합계** | **31.5** | **73.0** | **278.1** |
 
-- 본전이 되는 추가비용 상한은 약 32만 원입니다(매번 운영하면 약 24만 원).
-- EV9의 V2L 출력(3.68 kW)으로만 내보내도 연 이익은 40,052 → 37,692원으로 6% 줄어드는 데 그칩니다. 효율이 81%로 떨어진다고 보면 33,809원입니다.
-- 마지막 줄은 지금 EV9으로 할 수 있는 방식이 아닙니다. EV9 안의 변환 장치는 전자제품에 전기를 주는 V2L용이고, 전력망에 내보내려면 전압·주파수 맞추기, 정전 때 자동 차단, 인증이 더 필요합니다. EV9용으로 나온 가정용 양방향 제품(월박스 콰사 2)은 [직류 방식이며 6,440달러부터](https://wallbox.com/en/newsroom/pre-order-quasar-2-bidirectional-ev-charger)(설치비 별도)입니다. 제주 실증의 방식은 확인하지 못했습니다.
+C의 손익 결과(2026년 SMP, 이득 나는 날만, 8년 사용)에 넣은 연 순편익입니다.
+
+| 운영 범위 | 벽 충전기 714만 | 차 탑재 저 | 차 탑재 기준 | 차 탑재 고 |
+|---|---|---|---|---|
+| 봄·가을 주말·공휴일 | -86.3만 | -0.9만 | -6.1만 | -31.8만 |
+| 봄·가을 전체 | -81.2만 | +4.1만 | -1.1만 | -26.7만 |
+| 1년 전체 | -75.5만 | +9.9만 | +4.7만 | -20.9만 |
+
+- 근거: [Fraunhofer ISE·ISI 2024](https://uploads.transportenvironment.org/production/files/2024_10_Study_V2G_EU-Potential_Final.pdf) 73쪽(OBC 약 10% 상승)과 75쪽 표 12(벽 충전기 100유로, 관리 장치 250유로), [CPUC 보고서](https://docs.cpuc.ca.gov/PublishedDocs/Efile/G000/M325/K636/325636696.PDF) 15쪽(10 kW OBC 2,580달러, 대량 구매 40%).
+- 프라운호퍼 값은 연구진이 가정한 목표 가격입니다. 인증, 계량기, 설치비는 들어 있지 않습니다.
+- EV9용으로 나온 가정용 양방향 충전기는 [직류 방식](https://wallbox.com/en/newsroom/pre-order-quasar-2-bidirectional-ev-charger)입니다. 따라서 주된 결과는 714만 원으로 계산합니다.
 
 ### 열화 비용을 저·기준·고로 바꾼 결과
 
@@ -219,7 +228,7 @@ SoC 30%에서 시작, 제주 봄·가을 기온, 7 kW 충전, EV9 롱레인지 �
 | 팩 단위 V2G 시험(검증용) | EPRI, *Battery Performance Assessment of Vehicle-to-Grid Capable Electric Vehicles: Testing Methodology and Experimental Results*, [3002024770](https://www.epri.com/research/products/000000003002024770), 2023 |
 | 왕복 효율 | Schram 외, *Empirical Evaluation of V2G Round-trip Efficiency*, SEST 2020. [10.1109/SEST48500.2020.9203459](https://doi.org/10.1109/SEST48500.2020.9203459) |
 | 양방향 충전기 추가비용 | [Cenex, Sciurus 실증 보고서 25쪽](https://www.cenex.co.uk/app/uploads/2021/05/Sciurus-Trial-Insights.pdf), [EnergySage(SEPA 2023 인용)](https://www.energysage.com/ev-charging/bidirectional-ev-charging/) |
-| 교류·직류 방식 비용 비교 | [Final Report of the Vehicle to Grid Alternating Current Interconnection Subgroup, 15쪽](https://docs.cpuc.ca.gov/PublishedDocs/Efile/G000/M325/K636/325636696.PDF), [기아 유럽 EV9 자료](https://www.kia.com/content/dam/kwcms/kme/se/sv/assets/contents/utility/specifications/ev9/kia-ev9-keyfacts.pdf), [르노(양방향 교류 충전기 799유로부터)](https://www.retail-renault-group.fr/blog/la-recharge-bidirectionnelle-tout-ce-quil-faut-savoir) |
+| 교류·직류 방식 비용 비교 | [Final Report of the Vehicle to Grid Alternating Current Interconnection Subgroup, 15쪽](https://docs.cpuc.ca.gov/PublishedDocs/Efile/G000/M325/K636/325636696.PDF), [Fraunhofer ISE·ISI 2024, 73·75쪽](https://uploads.transportenvironment.org/production/files/2024_10_Study_V2G_EU-Potential_Final.pdf), [월박스 콰사 2(EV9용 직류 방식)](https://wallbox.com/en/newsroom/pre-order-quasar-2-bidirectional-ev-charger) |
 | 충전기 수명 | [머니투데이 2026](https://www.mt.co.kr/economy/2026/09/30/2026093011031929867), [뉴스핌 2024](https://m.newspim.com/news/view/20240923000319), [Efficiency Vermont 2024](https://www.efficiencyvermont.com/Media/Default/docs/white-papers/2024_residential_bidirectional_charging_V2X_Integration.pdf) |
 | 차량 배터리 용량, 셀 종류 | [기아 EV9 제원](https://www.kia.com/kr/vehicles/ev9/specification), [기아 배터리 정보](https://kia.com/content/dam/kwp/kr/ko/vehicles/pdf/battery_info/battery_info.pdf), [현대차그룹 아이오닉 9](https://www.hyundaimotorgroup.com/en/amp/CONT0000000000167118) |
 | 출발 최소 SoC | [UTS 보고서 23쪽](https://opus.lib.uts.edu.au/rest/bitstreams/955842e9-b47e-4e5d-a327-60a459000345/retrieve), [파이낸셜뉴스(제주 주행거리)](https://www.fnnews.com/news/202606291005221113) |
