@@ -124,14 +124,37 @@ SoC 30%에서 시작, 제주 봄·가을 기온, 7 kW 충전, EV9 롱레인지 �
 
 원자료는 용량이 커서 올리지 않았습니다. SMP를 다시 받으려면 `.env`에 공공데이터포털 키를 `DATA_GO_KR_KEY=`로 넣습니다.
 
-## 출처
+## 사용한 데이터와 출처
 
-- Hosen, Samadi, Raza, Berecibar, *A Data-Driven Approach to Map the Aging of Two Types of Dismantled Commercial High-Energy NMC Cells*, World Electric Vehicle Journal 17(5), 244, 2026. https://doi.org/10.3390/wevj17050244 (CC BY 4.0)
-- Schram 외, *Empirical Evaluation of V2G Round-trip Efficiency*, 2020. https://doi.org/10.1109/SEST48500.2020.9203459
-- Wikner, Thiringer, *Extending Battery Lifetime by Avoiding High SOC*, Applied Sciences 8(10), 1825, 2018. https://doi.org/10.3390/app8101825
-- Sandia NMC 셀 시험. https://doi.org/10.1149/1945-7111/abae37
-- ISU 파우치 셀 시험. https://arxiv.org/abs/2307.08382 , 원자료 https://doi.org/10.25380/iastate.22582234
-- KIT 셀 시험 원자료. https://doi.org/10.35097/1969
-- 배터리 팩 가격: BloombergNEF 2026년 조사
-- 전력거래소 하루전 SMP(공공데이터포털 15131225), 지역별 시간별 태양광·풍력 전력거래량(15065269)
-- 기온: Open-Meteo 재분석 자료
+### 가격·발전량·기온
+
+| 데이터 | 제공 | 사용한 범위 | 쓴 곳 |
+|---|---|---|---|
+| [계통한계가격(하루전 SMP), 15131225](https://www.data.go.kr/data/15131225/openapi.do) | 한국전력거래소, 공공데이터포털 | 제주, 2025년 3월~2026년 12월 중 171일. 계산에는 봄·가을 주말·공휴일 102일 | 싼 시간과 비싼 시간, 하루 이익 |
+| [지역별 시간별 태양광·풍력 전력거래량, 15065269](https://www.data.go.kr/data/15065269/fileData.do) | 한국전력거래소, 공공데이터포털 | 제주, 2025년 365일 | 낮 충전 시간대(9~16시) 정하기 |
+| [과거 시간별 기온](https://open-meteo.com/en/docs/historical-weather-api) | Open-Meteo (재분석 자료) | 제주, 위 102일의 9~23시 | 온도 배수 1.62 |
+
+### 배터리 수명
+
+| 데이터 | 셀 | 쓴 곳 |
+|---|---|---|
+| Hosen 외, *A Data-Driven Approach to Map the Aging of Two Types of Dismantled Commercial High-Energy NMC Cells*, World Electric Vehicle Journal 17(5), 244, 2026. [10.3390/wevj17050244](https://doi.org/10.3390/wevj17050244) (CC BY 4.0) | EV에서 떼어낸 65 Ah 파우치, 141 Ah 각형 | **깊이 곡선(기본값)**. 그림 2·3에서 값을 읽음 → `out/ev_cell_soh.csv` |
+| Wikner, Thiringer, *Extending Battery Lifetime by Avoiding High SOC*, Applied Sciences 8(10), 1825, 2018. [10.3390/app8101825](https://doi.org/10.3390/app8101825) | 26 Ah 파우치(하이브리드차용) | SoC 위치 배수 |
+| Luh 외, *Comprehensive battery aging dataset: capacity and impedance fade measurements of a lithium-ion NMC/C-SiO cell*, KIT, 2024. [10.35097/1969](https://doi.org/10.35097/1969) (CC BY 4.0) | 3 Ah 원통형 | 온도·속도 배수, SoC 양 끝 구간, 충전 상한 90% → `out/deg_kit_split.csv` |
+| Preger 외(Sandia), *Degradation of Commercial Lithium-Ion Cells as a Function of Chemistry and Cycling Conditions*, J. Electrochem. Soc., 2020. [10.1149/1945-7111/abae37](https://doi.org/10.1149/1945-7111/abae37) | 3 Ah 원통형 | '소형 시험 셀' 비교용 |
+| Li 외, *Predicting Battery Lifetime Under Varying Usage Conditions from Early Aging Data*, 2023. [arXiv:2307.08382](https://arxiv.org/abs/2307.08382). 원자료 *ISU-ILCC Battery Aging Dataset* [10.25380/iastate.22582234](https://doi.org/10.25380/iastate.22582234) | 0.25 Ah 파우치 | '소형 시험 셀' 비교용 |
+
+### 비용과 차량
+
+| 항목 | 출처 |
+|---|---|
+| 배터리 팩 가격 | [BloombergNEF 2026년 조사](https://about.bnef.com/insights/clean-transport/battery-pack-prices-rise-5-to-117-per-kilowatt-hour-as-storage-demand-and-policy-changes-push-up-costs-bloombergnef/) |
+| 환율 | [x-rates 2026년 월평균](https://www.x-rates.com/average/?from=USD&to=KRW&amount=1&year=2026) |
+| 왕복 효율 | Schram 외, *Empirical Evaluation of V2G Round-trip Efficiency*, SEST 2020. [10.1109/SEST48500.2020.9203459](https://doi.org/10.1109/SEST48500.2020.9203459) |
+| 양방향 충전기 추가비용 | [Cenex, Sciurus 실증 보고서 25쪽](https://www.cenex.co.uk/app/uploads/2021/05/Sciurus-Trial-Insights.pdf), [EnergySage(SEPA 2023 인용)](https://www.energysage.com/ev-charging/bidirectional-ev-charging/) |
+| 충전기 수명 | [머니투데이 2026](https://www.mt.co.kr/economy/2026/09/30/2026093011031929867), [뉴스핌 2024](https://m.newspim.com/news/view/20240923000319), [Efficiency Vermont 2024](https://www.efficiencyvermont.com/Media/Default/docs/white-papers/2024_residential_bidirectional_charging_V2X_Integration.pdf) |
+| 차량 배터리 용량, 셀 종류 | [기아 EV9 제원](https://www.kia.com/kr/vehicles/ev9/specification), [기아 배터리 정보](https://kia.com/content/dam/kwp/kr/ko/vehicles/pdf/battery_info/battery_info.pdf), [현대차그룹 아이오닉 9](https://www.hyundaimotorgroup.com/en/amp/CONT0000000000167118) |
+| 출발 최소 SoC | [UTS 보고서 23쪽](https://opus.lib.uts.edu.au/rest/bitstreams/955842e9-b47e-4e5d-a327-60a459000345/retrieve), [파이낸셜뉴스(제주 주행거리)](https://www.fnnews.com/news/202606291005221113) |
+| 선행 연구 확인 | [한국은행 제주 출력제한 완화 보고서(제2025-35호)](https://www.bok.or.kr/portal/bbs/P0002353/view.do?nttId=10094617&menuNo=200433) |
+
+차량이 충전기에 꽂혀 있는 시간과 대수는 자료가 아니라 예시값입니다.
