@@ -70,7 +70,7 @@ section.sec{margin-top:40px}details{border-top:1px solid var(--line);padding:10p
       <div class="fig t" id="g-day" role="img" aria-label="추천 하루 운전표"></div>
       <dl class="facts" id="facts"></dl>
       <p class="read" id="day-read"></p>
-      <h2 style="margin-top:30px">폭을 넓히면 이익은 어떻게 변하나</h2><div class="fig" id="g-w" role="img" aria-label="SoC 폭별 연 이익"></div><p class="read" id="w-read"></p></div>
+      <h2 style="margin-top:30px">하루에 배터리를 몇 % 쓸 때 가장 많이 남나</h2><div class="fig" id="g-w" role="img" aria-label="하루 사용량별 연 이익"></div><p class="read" id="w-read"></p></div>
     <div class="try"><h2>값을 바꿔 보기</h2><p class="mut" style="margin:0">움직이면 추천 조건이 다시 계산됩니다.</p>
       <div id="sliders"></div>
       <div class="q" id="quick"></div>
@@ -250,8 +250,8 @@ function mapFig(el,r){const W=el.clientWidth,H=el.clientHeight;if(!W)return;cons
   $('map-read').innerHTML=key==='year'?(top&&top.y>0?`테두리 친 <b>${top.s}→${top.e}%</b>가 10% 단위에서 이익이 가장 큰 창입니다. 같은 폭이라도 오른쪽(높은 SoC)으로 갈수록 이익이 줄어듭니다. 흐린 칸은 SoC 범위 밖, –는 충전기로 다 채우지 못하는 창입니다.`:'이익이 나는 창이 없습니다.'):'숫자가 작을수록 덜 닳습니다. 폭이 좁고(대각선 가까이) SoC가 낮을수록(왼쪽) 쌉니다.'}
 function widthFig(el,r){if(!r.T.length){el.innerHTML='';$('w-read').textContent='';return}const q=r.q,s=r.ok?r.best.s:q.lo/100,m=Math.max(...r.T.map(t=>Math.min(t.n,Math.floor((q.hi/100-s)/.005+1e-6)))),xs=[],sel_=[],all=[],n=DY.length||1;
   for(let i=0;i<=m;i++){const w=i*.005,d=cost(s,w,q)*w*q.cap;let a=0,b=-Infinity;for(const t of r.T)if(i<=t.n){let f=0,g=0;for(const x of t.G){const z=x[i]-d;g+=z;if(z>0)f+=z}if(f>a)a=f;if(g>b)b=g}xs.push(w*100);sel_.push(a/YR);all.push(b/YR)}
-  let k=0,be=0;all.forEach((x,i)=>{if(x>all[k])k=i;if(i&&x>0)be=i});const top=Math.max(...sel_,100);plot(el,{xs,x0:0,x1:Math.max(10,xs[xs.length-1]),y0:-top*.55,y1:top*1.15,series:[{y:all,c:'var(--mut)',w:2.5,d:'6 5'},{y:sel_,c:'var(--sea)',w:3.5}],dots:[r.ok?{x:r.best.w*100,y:r.year,c:'var(--mand)',r:7}:null,k?{x:xs[k],y:all[k],c:'var(--mut)',r:5}:null].filter(Boolean),xf:t=>t+'%',yf:f0,yl:'연 이익 (원/대)',xl:'SoC 폭',tip:i=>`폭 ${f1(xs[i])}%<br>이익 나는 날만: ${f0(sel_[i])}원<br>매번: ${f0(all[i])}원`});
-  $('w-read').innerHTML=r.ok?`<b>파란 선</b>은 이익 나는 날만 쓸 때로, 폭 ${pct(r.best.w)}에서 가장 큽니다. <b>회색 점선</b>은 대상일마다 매번 쓸 때입니다. ${k?`그때는 ${f1(xs[k])}%가 가장 좋고, <b>${f1(xs[be])}%를 넘으면 손해</b>입니다.`:'그때는 어떤 폭도 손해입니다.'}`:'이익이 나는 폭이 없습니다.';}
+  let k=0,be=0;all.forEach((x,i)=>{if(x>all[k])k=i;if(i&&x>0)be=i});const top=Math.max(...sel_,100);plot(el,{xs,x0:0,x1:Math.max(10,xs[xs.length-1]),y0:-top*.55,y1:top*1.15,series:[{y:all,c:'var(--mut)',w:2.5,d:'6 5'},{y:sel_,c:'var(--sea)',w:3.5}],dots:[r.ok?{x:r.best.w*100,y:r.year,c:'var(--mand)',r:7}:null,k?{x:xs[k],y:all[k],c:'var(--mut)',r:5}:null].filter(Boolean),xf:t=>t+'%',yf:f0,yl:'1년에 남는 돈 (원/대)',xl:'하루에 충전했다가 다시 내보내는 양 (배터리의 %)',tip:i=>`하루 ${f1(xs[i])}% 사용<br>이익 나는 날만: ${f0(sel_[i])}원<br>매번: ${f0(all[i])}원`});
+  $('w-read').innerHTML=r.ok?`예를 들어 ${pct(r.best.w)}는 ${win(r)}로 충전했다가 다시 ${f0(r.best.s*100)}%까지 내보내는 것입니다. 적게 쓰면 팔 전기가 적고, 많이 쓰면 배터리가 더 빨리 닳아 남는 돈이 줄어듭니다.<br><b>파란 선</b>은 이익 나는 날만 할 때로 <b>${pct(r.best.w)}</b>에서 가장 많이 남습니다. <b>회색 점선</b>은 대상일마다 빠짐없이 할 때로, ${k?`${f1(xs[k])}%가 가장 좋고 ${f1(xs[be])}%를 넘으면 손해입니다.`:'얼마를 쓰든 손해입니다.'}`:'이익이 나는 폭이 없습니다.';}
 function aging(r){const q=r.q,s=r.ok?r.best.s:q.lo/100,w=r.ok?r.best.w:.2,d=dep(w,q),p=fP(s,w),t=fT(q.tmp),c=fC(q.p/q.cap);
   $('eq').innerHTML=[[f1(d)+'원','깊이 '+pct(w)+'로 쓸 때',''],['× '+p.toFixed(2),`위치 ${f0(s*100)}~${f1((s+w)*100)}%`,''],['× '+t.toFixed(2),`온도 ${f1(q.tmp)}℃`,''],['× '+c.toFixed(2),`속도 ${(q.p/q.cap).toFixed(2)}C`,''],['= '+f1(d*p*t*c)+'원','1 kWh당 열화 비용','r']].map(a=>`<div class="${a[2]}"><b>${a[0]}</b><span>${a[1]}</span></div>`).join('');
   $('eq-t').textContent=`하루 ${f1(w*q.cap)} kWh를 쓰면 ${f0(d*p*t*c*w*q.cap)}원어치가 닳습니다.${r.ok?` 추천대로 1년에 약 ${f0(r.perYear)}일 쓰면 용량이 1년에 약 ${(F.A*Math.pow(w,F.B)*p*t*c*r.perYear*100).toFixed(3)}%p 더 줄어듭니다.`:''}`;
