@@ -2,7 +2,7 @@
 
 1) 달마다 다른 기온을 열화 비용에 넣기 (봄·가을 주말 기온으로 구한 값에 월별 배수를 곱함)
 2) 7 kW 충전기 1대를 N대가 순서대로 나눠 쓰기
-충전 9~15시, 방전 17~23시, 하루 1회, 왕복 효율 87%, EV9 99.8 kWh. 열화 비용표는 C가 쓴 값 그대로다.
+충전 9~16시 가운데 싼 6시간, 방전 17~23시, 하루 1회, 왕복 효율 87%, EV9 99.8 kWh. 열화 비용표는 C가 쓴 값 그대로다.
 """
 import datetime as dt
 import json
@@ -41,14 +41,14 @@ def month_factor():
 
 def daily(p, fac, n=1):
     """날짜 × 폭: 충전기 1대에 n대가 차례로 꽂힐 때 n대를 합친 하루 이익(원)"""
-    lo, hi = np.sort(p[:, 9:15], 1), np.sort(p[:, 17:23], 1)[:, ::-1]
+    lo, hi = np.sort(p[:, 9:16], 1)[:, :HOURS], np.sort(p[:, 17:23], 1)[:, ::-1]   # 같은 순위의 싼 낮 시간과 비싼 저녁 시간을 짝짓는다
     out = np.full((len(p), len(W)), np.nan)
     for j, w in enumerate(W):
         e = w * CAP * n
         if n > 1 and e > P * HOURS + 1e-9: continue
         e = min(e, P * HOURS)
-        q = np.clip(e - np.arange(HOURS) * P, 0, P); r = np.clip(ETA * e - np.arange(HOURS) * P, 0, P)
-        out[:, j] = hi @ r - lo @ q - e * unit(w) * fac
+        q = np.clip(e - np.arange(HOURS) * P, 0, P)
+        out[:, j] = (ETA * hi - lo) @ q - e * unit(w) * fac
     return out
 
 

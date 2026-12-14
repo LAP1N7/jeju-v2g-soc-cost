@@ -6,3 +6,4 @@ out/*
 docs/논문/
 __pycache__/
 *.pyc
+발표/

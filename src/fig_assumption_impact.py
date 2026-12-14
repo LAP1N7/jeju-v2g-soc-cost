@@ -9,7 +9,7 @@ import numpy as np
 from sensitivity import unit
 from yearly_check import load
 R = pathlib.Path(__file__).resolve().parent.parent
-D, PR = load(); LO, HI = np.sort(PR[:, 9:15], 1), np.sort(PR[:, 17:23], 1)[:, ::-1]
+D, PR = load(); LO, HI = np.sort(PR[:, 9:16], 1)[:, :6], np.sort(PR[:, 17:23], 1)[:, ::-1]
 
 
 def profit(C=99.8, eta=.87, case="기준", s=.3, top=.9, P=7.):
@@ -17,8 +17,8 @@ def profit(C=99.8, eta=.87, case="기준", s=.3, top=.9, P=7.):
     for w in np.arange(.01, top - s + 1e-9, .01):
         e = w * C
         if e > P * 6: break
-        q = np.clip(e - np.arange(6) * P, 0, P); r = np.clip(eta * e - np.arange(6) * P, 0, P)
-        v = np.maximum(HI @ r - LO @ q - e * unit(case, w, C, P, s), 0).sum() * 365 / len(PR); best = max(best, (v, w))
+        q = np.clip(e - np.arange(6) * P, 0, P)
+        v = np.maximum((eta * HI - LO) @ q - e * unit(case, w, C, P, s), 0).sum() * 365 / len(PR); best = max(best, (v, w))
     return best
 
 
