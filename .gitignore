@@ -1,0 +1,7 @@
+.env
+data/
+out/*
+!out/deg_kit_split.csv
+docs/논문/
+__pycache__/
+*.pyc
