@@ -150,6 +150,7 @@ C의 손익 결과(2026년 SMP, 이득 나는 날만, 8년 사용)에 넣은 연
 | 1년 전체 | -75.5만 | +9.9만 | +4.7만 | -20.9만 |
 
 - 근거: [Fraunhofer ISE·ISI 2024](https://uploads.transportenvironment.org/production/files/2024_10_Study_V2G_EU-Potential_Final.pdf) 73쪽(OBC 약 10% 상승)과 75쪽 표 12(벽 충전기 100유로, 관리 장치 250유로), [CPUC 보고서](https://docs.cpuc.ca.gov/PublishedDocs/Efile/G000/M325/K636/325636696.PDF) 15쪽(10 kW OBC 2,580달러, 대량 구매 40%).
+- 이미 판매되는 사례가 있습니다. [르노](https://www.retail-renault-group.fr/blog/la-recharge-bidirectionnelle-tout-ce-quil-faut-savoir)는 프랑스에서 양방향 충전 장치를 내장한 르노 5 등을 V2G용 충전기, 요금제와 함께 팝니다. 르노 조에 시제품 실험의 왕복 효율은 85.1%였습니다([Schram 2020](https://doi.org/10.1109/SEST48500.2020.9203459)). [폭스바겐](https://www.volkswagen-group.com/en/press-releases/volkswagen-group-and-elli-bring-vehicle-to-grid-offer-to-the-volume-market-20489)의 2026년 V2G 상품은 벽 충전기 방식입니다.
 - 프라운호퍼 값은 연구진이 가정한 목표 가격입니다. 인증, 계량기, 설치비는 들어 있지 않습니다.
 - EV9용으로 나온 가정용 양방향 충전기는 [직류 방식](https://wallbox.com/en/newsroom/pre-order-quasar-2-bidirectional-ev-charger)입니다. 따라서 주된 결과는 714만 원으로 계산합니다.
 
